@@ -1,0 +1,13 @@
+# secrets and local data: never commit
+.env
+.env.*
+!.env.example
+storage/
+.venv/
+venv/
+tools/
+__pycache__/
+*.pyc
+.idea/
+.vercel/
+.DS_Store

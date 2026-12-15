@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Snack Check</title>
+<meta name="description" content="Scan a snack: health score, halal check and boycott check in plain words.">
+<meta name="theme-color" content="#0d5c3a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Snack Check">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1411);--ink:light-dark(#13201a,#edf3ef);--mute:light-dark(#5a6b62,#9db0a6);--line:light-dark(#e2e9e5,#24332c);--card:light-dark(#f3f7f4,#15201b);--brand:light-dark(#0d5c3a,#1c7f52);--g:#1f9d55;--a:#e9a100;--r:#df3f2a;--gr:#8a968f}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans Arabic",Tahoma,system-ui,sans-serif;overflow-x:clip}
+html{scroll-padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px}
+main.wrap{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+h1,h2,h3{line-height:1.15;margin:0}
+button,input,select,textarea{font:inherit;font-size:16px}
+.btn{min-height:48px;border:0;border-radius:14px;padding:10px 18px;font-weight:700;cursor:pointer;background:var(--brand);color:#fff}
+.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.55}
+:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+.mini{font-size:13px;color:var(--mute)}
+a{color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.top{background:var(--brand);color:#fff;padding:calc(env(safe-area-inset-top) + 16px) 0 16px}
+.top .row{display:flex;align-items:center;gap:12px}
+.top h1{font-size:26px;font-weight:800}
+.top p{margin:4px 0 0;opacity:.88;font-size:14px}
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.nav .wrap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.tab{min-height:58px;background:none;border:0;color:var(--mute);font-size:13px;font-weight:500;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer}
+.tab svg{width:24px;height:24px}
+.tab[aria-selected=true]{color:var(--brand);font-weight:700}
+.view{padding:18px 0}
+.acts3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.big{display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:start;border:0;border-radius:18px;padding:16px;cursor:pointer;color:#fff;min-height:118px}
+.big b{font-size:17px}.big span{font-size:13px;opacity:.9}
+.big.scan{background:var(--brand)}.big.photo{background:#173d2c}
+.big svg{width:30px;height:30px}
+.tip{display:flex;gap:8px;align-items:flex-start;margin:10px 0 0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--g) 12%,transparent);font-size:13px;line-height:1.4}
+.prev{display:none;margin-top:12px;max-height:160px;border-radius:12px;max-width:100%}
+.or{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:13px;margin:16px 0}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.find{display:flex;gap:8px}
+.find input{flex:1;min-height:50px;border:1px solid var(--line);border-radius:14px;padding:0 14px;background:var(--bg);color:var(--ink)}
+.status{min-height:22px;margin:12px 0 0;font-size:14px;color:var(--mute)}
+.status.err{color:var(--r)}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--brand);border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-inline-end:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.keywarn{display:none;margin-top:12px;background:color-mix(in srgb,var(--a) 16%,transparent);border-radius:14px;padding:12px 14px;font-size:14px}
+details.manual{margin-top:16px;border:1px solid var(--line);border-radius:14px;padding:2px 14px}
+details.manual summary{min-height:46px;display:flex;align-items:center;cursor:pointer;font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding-bottom:14px}
+.grid label{font-size:13px;color:var(--mute);display:flex;flex-direction:column;gap:4px}
+.grid input,.grid select,.sel{min-height:46px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);color:var(--ink)}
+.full{grid-column:1/-1}
+.tag{margin-top:20px;border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.tag-hd{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;padding:18px}
+.ring{width:110px;height:110px}
+.ring text{font:800 28px -apple-system,system-ui,sans-serif;fill:var(--ink)}
+.verdict{font-size:22px;font-weight:800}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{font-size:12px;padding:3px 10px;border-radius:999px;background:var(--card);color:var(--mute)}
+.chip.warn{background:color-mix(in srgb,var(--a) 18%,transparent);color:var(--ink)}
+.chip.ok{background:color-mix(in srgb,var(--g) 16%,transparent);color:var(--ink)}
+.stickers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line)}
+.stk{padding:12px 6px;text-align:center;border:0;border-inline-end:1px solid var(--line);background:none;color:var(--ink);cursor:pointer;min-height:84px}
+.stk:last-child{border-inline-end:0}
+.stk i{display:block;width:14px;height:14px;border-radius:50%;margin:0 auto 6px}
+.stk b{display:block;font-size:15px}
+.stk span{font-size:12px;color:var(--mute)}
+.stk span::after{content:" ›"}
+[dir=rtl] .stk span::after{content:" ‹"}
+.blk{padding:16px 18px;border-top:1px solid var(--line)}
+.blk h3{font-size:17px;margin-bottom:10px}
+.nut{display:grid;grid-template-columns:6.5em minmax(0,1fr) 4.2em;gap:10px;align-items:center;margin:8px 0;font-size:15px}
+.bar{height:12px;border-radius:6px;background:var(--card);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:6px}
+.nut .v{text-align:end;white-space:nowrap;font-variant-numeric:tabular-nums;direction:ltr}
+.nut:has(.pc){grid-template-columns:5.6em minmax(0,1fr) 4.4em 4.6em}.nut .pc{font-size:12px;color:var(--mute);text-align:end;white-space:nowrap}
+.bh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}.bh h3{margin:0}
+.tgl{background:none;border:1px solid var(--line);border-radius:999px;color:var(--ink);font-size:13px;padding:6px 12px;min-height:36px;cursor:pointer;white-space:nowrap}
+.fx{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.fx div{background:var(--card);border-radius:14px;padding:12px 14px}
+.fx h4{margin:0 0 6px;font-size:14px;color:var(--mute);font-weight:500}
+.fx ul{margin:0;padding-inline-start:18px;font-size:15px}
+.swap{display:flex;gap:12px;align-items:center;background:color-mix(in srgb,var(--g) 13%,transparent);border-radius:14px;padding:14px}
+.swap svg{flex:none}
+.wtb{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;font-size:14px}
+.shop{min-height:44px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:6px 16px;font-weight:600;cursor:pointer}
+.acts{display:flex;gap:10px}.acts .btn{flex:1}
+.nodata{padding:22px 18px;text-align:center}
+.nodata b{display:block;font-size:20px;margin-bottom:6px}
+.flagbtn{background:none;border:0;color:var(--mute);font-size:14px;text-decoration:underline;cursor:pointer;min-height:44px;padding:0 4px;display:block;margin:6px auto 0}
+.sheet-bg{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.45);display:none}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;max-height:86vh;overflow:auto;background:var(--bg);border-radius:22px 22px 0 0;padding:8px 18px calc(24px + env(safe-area-inset-bottom));display:none;max-width:640px;margin:0 auto}
+.sheet.on,.sheet-bg.on{display:block}
+.grab{width:42px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 12px}
+.sheet h2{font-size:22px;margin-bottom:4px}
+.hit{border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:12px}
+.hit h3{font-size:17px;display:flex;align-items:center;gap:8px}
+.hit h3 i{width:12px;height:12px;border-radius:50%;flex:none}
+.src{display:block;margin-top:10px;padding:10px 12px;background:var(--card);border-radius:12px;text-decoration:none;font-size:14px}
+.src b{display:block}
+.src small{color:var(--mute)}
+.row2{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.row2 span:last-child{text-align:end;font-weight:500}
+.reason{display:flex;gap:10px;align-items:center;min-height:46px;border-bottom:1px solid var(--line);font-size:15px}.reason input{width:20px;height:20px;accent-color:var(--brand)}
+.scanner{position:fixed;inset:0;z-index:50;background:#000;display:none;flex-direction:column}
+.scanner.on{display:flex}
+#reader{flex:1;width:100%}
+#reader video{object-fit:cover}
+.scanbar{padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:flex;gap:10px;align-items:center;color:#fff;background:#000}
+.scanbar p{flex:1;margin:0;font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stat{background:var(--card);border-radius:16px;padding:14px}
+.stat b{display:block;font-size:clamp(26px,7vw,34px);font-weight:800;line-height:1}
+.stat span{font-size:13px;color:var(--mute)}
+.goal{background:var(--card);border-radius:16px;padding:14px;margin-top:12px}
+.goal .bar{height:14px;margin-top:8px}
+.badges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+.badge{border:1px solid var(--line);border-radius:16px;padding:12px 8px;text-align:center;font-size:13px}
+.badge svg{width:40px;height:40px;display:block;margin:0 auto 6px}
+.badge b{display:block;font-size:14px}
+.badge.off{opacity:.4}
+.hist{list-style:none;margin:18px 0 0;padding:0}
+.hist li{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.hist i{width:14px;height:14px;border-radius:50%}
+.hist small{color:var(--mute);display:block;font-size:13px}
+.sec{margin-top:26px}
+.sec h3{font-size:18px;margin-bottom:10px}
+.chk,.grid .chk{display:flex;flex-direction:row;gap:10px;align-items:center;min-height:44px;font-size:15px;color:var(--ink)}
+.chk input{width:22px;height:22px;accent-color:var(--brand)}
+.note{background:var(--card);border-radius:14px;padding:12px 14px;font-size:14px;margin-top:12px}
+.qr{background:#fff;border-radius:16px;padding:12px;width:220px;margin:6px auto 0}
+.qr svg{display:block;width:100%;height:auto}
+.paused{position:fixed;inset:0;z-index:60;background:var(--brand);color:#fff;display:none;align-items:center;justify-content:center;text-align:center;padding:24px}.paused.on{display:flex}.paused h2{font-size:28px;margin:16px 0 8px}.paused p{max-width:300px;margin:0 auto 20px;opacity:.9}
+.keyrow{display:flex;gap:8px}
+.keyrow input{flex:1;min-height:48px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);color:var(--ink)}
+.owner{direction:ltr;text-align:left}
+.gate{background:var(--card);border-radius:14px;padding:12px 14px;margin-top:12px}.gate .row3{display:grid;grid-template-columns:7em minmax(0,1fr) 3.5em;gap:10px;align-items:center;font-size:14px;margin-top:6px}
+.dayrow{display:grid;grid-template-columns:4.5em minmax(0,1fr) 5.5em;gap:10px;align-items:center;font-size:14px;margin:6px 0}.dayrow span:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.flagitem{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:10px;font-size:14px}.flagitem b{font-size:15px}
+.ta{width:100%;margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--bg);color:var(--ink);font:13px/1.4 ui-monospace,monospace}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="row">
+    <svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><rect x="2" y="6" width="36" height="28" rx="7" fill="#fff"/><circle cx="12" cy="20" r="5" fill="#1f9d55"/><circle cx="20" cy="20" r="5" fill="#e9a100"/><circle cx="28" cy="20" r="5" fill="#df3f2a"/></svg>
+    <h1 id="appName">Snack Check</h1>
+  </div>
+  <p data-i18n="tagline"></p>
+</div></header>
+
+<main class="wrap">
+<section class="view" id="v-scan">
+  <div class="acts3">
+    <button class="big scan" id="scanBtn" type="button">
+      <svg viewBox="0 0 30 30" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M3 9V5a2 2 0 0 1 2-2h4M21 3h4a2 2 0 0 1 2 2v4M27 21v4a2 2 0 0 1-2 2h-4M9 27H5a2 2 0 0 1-2-2v-4M9 9v12M13 9v12M17 9v12M21 9v12"/></svg>
+      <b data-i18n="scanBarcode"></b><span data-i18n="scanSub"></span>
+    </button>
+    <label class="big photo" for="photo">
+      <svg viewBox="0 0 30 30" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"><rect x="3" y="8" width="24" height="18" rx="4"/><path d="M11 8l2-4h4l2 4"/><circle cx="15" cy="17" r="5"/></svg>
+      <b data-i18n="snap"></b>
+    </label>
+  </div>
+  <p class="tip" data-i18n="tipBack"></p>
+  <input id="photo" type="file" accept="image/*" capture="environment" hidden>
+  <img id="prev" class="prev" alt="">
+  <div class="or" data-i18n="orType"></div>
+  <form class="find" id="findForm">
+    <input id="q" data-i18n-ph="qPh" autocomplete="off" enterkeyhint="search">
+    <button class="btn" id="go" type="submit" data-i18n="check"></button>
+  </form>
+  <p class="status" id="status" role="status"></p>
+  <div class="keywarn" id="keywarn" data-i18n="aiOff"></div>
+  <details class="manual" id="manual">
+    <summary data-i18n="manualSum"></summary>
+    <form class="grid" id="manForm">
+      <label class="full"><span data-i18n="mName"></span><input name="name" required data-i18n-ph="mSnackPh"></label>
+      <label><span data-i18n="mBrand"></span><input name="brand"></label>
+      <label><span data-i18n="mType"></span><select name="drink"><option value="0" data-i18n="mFood"></option><option value="1" data-i18n="mDrink"></option></select></label>
+      <label><span data-i18n="mPack"></span><input name="serving" inputmode="decimal"></label>
+      <label><span data-i18n="mKcal"></span><input name="kcal" inputmode="decimal"></label>
+      <label><span data-i18n="mSugar"></span><input name="sugar" inputmode="decimal"></label>
+      <label><span data-i18n="mFat"></span><input name="fat" inputmode="decimal"></label>
+      <label><span data-i18n="mSat"></span><input name="sat" inputmode="decimal"></label>
+      <label><span data-i18n="mSalt"></span><input name="salt" inputmode="decimal"></label>
+      <label><span data-i18n="mFibre"></span><input name="fibre" inputmode="decimal"></label>
+      <label><span data-i18n="mProt"></span><input name="protein" inputmode="decimal"></label>
+      <label class="full"><span data-i18n="mIng"></span><input name="ingredients" data-i18n-ph="mIngPh"></label>
+      <button class="btn full" type="submit" data-i18n="mScore"></button>
+    </form>
+  </details>
+  <div id="result" aria-live="polite"></div>
+</section>
+
+<section class="view" id="v-week" hidden>
+  <h2 style="font-size:26px;margin-bottom:14px" data-i18n="weekT"></h2>
+  <div class="stats" id="stats"></div>
+  <div class="goal" id="goal"></div>
+  <div class="sec" style="margin-top:20px"><h3 data-i18n="badgesT"></h3><div class="badges" id="badges"></div></div>
+  <div class="sec" style="margin-top:20px"><h3 data-i18n="shareT"></h3><p class="mini" style="margin:0" data-i18n="shareD"></p>
+    <button class="btn" id="shareWeek" type="button" style="width:100%;margin-top:10px" data-i18n="shareBtn"></button><p class="status" id="shareStatus"></p></div>
+  <ul class="hist" id="hist"></ul>
+  <button class="btn ghost" id="clear" type="button" style="margin-top:16px" data-i18n="clear"></button>
+</section>
+
+<section class="view" id="v-me" hidden>
+  <h2 style="font-size:26px;margin-bottom:4px" data-i18n="meT"></h2>
+  <p class="mini" style="margin:0" data-i18n="meD"></p>
+  <div class="sec">
+    <h3 data-i18n="personalT"></h3>
+    <form class="grid" id="meForm" style="padding:0">
+      <label><span data-i18n="lang"></span><select name="lang"><option value="en">English</option><option value="ar">العربية</option><option value="ms">Bahasa Melayu</option></select></label>
+      <label><span data-i18n="country"></span><select name="country"><option value="om" data-i18n="oman"></option><option value="my" data-i18n="malaysia"></option></select></label>
+      <label><span data-i18n="age"></span><select name="age"><option value="kid" data-i18n="kid"></option><option value="teen" data-i18n="teen"></option><option value="adult" data-i18n="adult"></option></select></label>
+      <label><span data-i18n="sex"></span><select name="sex"><option value="" data-i18n="sexNo"></option><option value="female" data-i18n="female"></option><option value="male" data-i18n="male"></option></select></label>
+      <div class="full">
+        <label class="chk"><input type="checkbox" name="gsugar"> <span data-i18n="gsugar"></span></label>
+        <label class="chk"><input type="checkbox" name="gsalt"> <span data-i18n="gsalt"></span></label>
+        <label class="chk"><input type="checkbox" name="gcaf"> <span data-i18n="gcaf"></span></label>
+        <label class="chk"><input type="checkbox" name="halal"> <span data-i18n="showHalal"></span></label>
+        <label class="chk"><input type="checkbox" name="boycott"> <span data-i18n="showBoycott"></span></label>
+      </div>
+      <label class="full"><span data-i18n="bmin"></span><select name="bmin"><option value="3" data-i18n="bmin3"></option><option value="2" data-i18n="bmin2"></option><option value="1" data-i18n="bmin1"></option></select></label>
+    </form>
+    <div class="note" id="limitNote"></div>
+  </div>
+  <div class="sec">
+    <h3 data-i18n="installT"></h3>
+    <button class="btn" id="installBtn" type="button" style="display:none;width:100%" data-i18n="installBtn"></button>
+    <div class="note" id="installNote"></div>
+  </div>
+  <div class="sec">
+    <h3 data-i18n="testerT"></h3>
+    <p class="mini" style="margin:0" data-i18n="testerD"></p>
+    <div class="qr" id="qr"></div>
+    <p class="mini" style="text-align:center;word-break:break-all;direction:ltr" id="qrUrl"></p>
+  </div>
+  <div class="sec">
+    <h3 data-i18n="aboutT"></h3>
+    <div class="note" data-i18n="aboutD"></div>
+  </div>
+  <div class="sec owner" lang="en">
+    <h3>Owner controls</h3>
+    <p class="mini" style="margin:0 0 10px">Only for the app's owner (English only). Pause the app, update lists, see stats and fix products.</p>
+    <div class="keyrow"><input id="pin" type="password" inputmode="numeric" placeholder="Owner PIN" autocomplete="off"></div>
+    <div class="acts" style="margin-top:10px"><button class="btn" id="resumeBtn" type="button">Turn on</button><button class="btn ghost" id="pauseBtn" type="button" style="color:var(--r)">Pause for everyone</button></div>
+    <p class="status" id="ownerStatus"></p>
+    <h3 style="font-size:16px;margin:18px 0 6px">Tester stats</h3>
+    <p class="mini" style="margin:0">Anonymous: a random ID per phone, no names or personal data.</p>
+    <button class="btn" id="statsBtn" type="button" style="width:100%;margin-top:10px">Show stats</button>
+    <div id="statsOut"></div>
+    <h3 style="font-size:16px;margin:18px 0 6px">Edit a product</h3>
+    <p class="mini" style="margin:0">Correct a product, or add its halal certificate. Search by barcode or name.</p>
+    <div class="keyrow" style="margin-top:10px"><input id="editQ" placeholder="Barcode or product name" autocomplete="off"><button class="btn" id="editFind" type="button">Open</button></div>
+    <p class="status" id="editStatus"></p>
+    <h3 style="font-size:16px;margin:18px 0 6px">Boycott list</h3>
+    <p class="mini" style="margin:0" id="listAge"></p>
+    <div class="note" id="listStale" style="display:none;background:color-mix(in srgb,var(--a) 18%,transparent)">Time to refresh the boycott list. Tap <b>Copy current list</b>, give it to DeepSeek with your refresh prompt, then paste its answer below.</div>
+    <button class="btn ghost" id="copyList" type="button" style="width:100%;margin-top:10px">Copy current list</button>
+    <textarea id="listIn" class="ta" rows="5" placeholder="Paste the updated list from DeepSeek here"></textarea>
+    <div class="acts" style="margin-top:10px"><button class="btn" id="saveList" type="button">Update list</button><button class="btn ghost" id="resetList" type="button">Back to built-in</button></div>
+    <p class="status" id="listStatus"></p>
+  </div>
+</section>
+</main>
+
+<nav class="nav" aria-label="Sections"><div class="wrap" role="tablist">
+  <button class="tab" role="tab" data-v="scan" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M11 8v8M15 8v8"/></svg><span data-i18n="tabCheck"></span></button>
+  <button class="tab" role="tab" data-v="week" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span data-i18n="tabWeek"></span></button>
+  <button class="tab" role="tab" data-v="me" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6" stroke-linecap="round"/></svg><span data-i18n="tabMe"></span></button>
+</div></nav>
+
+<div class="paused" id="paused"><div><svg width="64" height="64" viewBox="0 0 40 40" aria-hidden="true"><rect x="2" y="6" width="36" height="28" rx="7" fill="#fff"/><circle cx="12" cy="20" r="5" fill="#8a968f"/><circle cx="20" cy="20" r="5" fill="#8a968f"/><circle cx="28" cy="20" r="5" fill="#8a968f"/></svg><h2 data-i18n="pausedT"></h2><p data-i18n="pausedD"></p><button class="btn ghost" id="pausedOwner" type="button" data-i18n="ownerBtn"></button></div></div>
+<div class="sheet-bg" id="sheetBg"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="grab"></div><div id="sheetBody"></div><button class="btn ghost" id="sheetClose" type="button" style="width:100%;margin-top:16px" data-i18n="cancel"></button></div>
+<div class="scanner" id="scanner" role="dialog">
+  <div id="reader"></div>
+  <div class="scanbar"><p id="scanMsg"></p><button class="btn ghost" id="scanClose" type="button" data-i18n="cancel"></button></div>
+  <div class="scanbar" style="padding-top:0"><label class="btn" for="bcPhoto" style="flex:1;display:flex;align-items:center;justify-content:center" data-i18n="barcodePhoto"></label></div>
+  <input id="bcPhoto" type="file" accept="image/*" capture="environment" hidden>
+  <div id="bcFile" hidden></div>
+</div>
+
+<script src="data.js"></script>
+<script src="i18n.js"></script>
+<script src="lib/qrcode.js"></script>
+<script src="lib/html5-qrcode.min.js"></script>
+<script>
+{
+const APP_NAME='Snack Check';
+const OFF='https://world.openfoodfacts.org';
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const store={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const num=x=>x===null||x===undefined||x===''||!isFinite(+x)?null:Math.round(+x*100)/100;
+const safeUrl=u=>/^https:\/\//.test(String(u||''))?String(u):'';
+const post=(url,body)=>fetch(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+
+const navLang=(navigator.language||'en').slice(0,2);
+let profile=Object.assign({lang:['ar','ms'].includes(navLang)?navLang:'en',country:'om',age:'teen',sex:'',gsugar:true,gsalt:false,gcaf:true,halal:true,boycott:true,bmin:'2'},store.get('sc_profile',{}));
+let hist=store.get('sc_history',[]);
+let imgOrig=null,show100=false,aiOn=true,webOn=false,imgBlob=null,busy=false,last=null,scanner=null,ownerPin='';
+const DEV=(()=>{let d=store.get('sc_dev','');if(!/^[a-f0-9]{16,32}$/.test(d)){try{d=[...crypto.getRandomValues(new Uint8Array(12))].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){d=(Date.now().toString(16)+Math.random().toString(16).slice(2)).replace(/[^a-f0-9]/g,'').slice(0,24).padEnd(16,'0')}store.set('sc_dev',d)}return d})();
+
+/* ===== language ===== */
+const LANGNAME={en:'English',ar:'Arabic',ms:'Malay'};
+const t=(k,v={})=>{const D=window.SC_I18N;const s=(D[profile.lang]&&D[profile.lang][k])??D.en[k]??k;return s.replace(/\{(\w+)\}/g,(_,x)=>esc(v[x]??''))};
+const tPlain=k=>{const d=document.createElement('div');d.innerHTML=t(k);return d.textContent};
+function applyLang(){
+  const L=profile.lang;document.documentElement.lang=L;document.documentElement.dir=L==='ar'?'rtl':'ltr';
+  document.querySelectorAll('[data-i18n]').forEach(el=>{el.innerHTML=t(el.dataset.i18n)});
+  document.querySelectorAll('[data-i18n-ph]').forEach(el=>{el.placeholder=tPlain(el.dataset.i18nPh)});
+  $('#scanMsg').textContent=tPlain('pointAt');
+}
+document.title=APP_NAME;$('#appName').textContent=APP_NAME;
+
+/* ===== health rules ===== */
+const TH={food:{sugar:[5,22.5],fat:[3,17.5],sat:[1.5,5],salt:[0.3,1.5]},drink:{sugar:[2.5,8],fat:[1.5,8.75],sat:[0.75,2.5],salt:[0.3,0.75]}};
+const PEN={sugar:[0,15,35],fat:[0,5,15],sat:[0,10,25],salt:[0,10,25]};
+const COL=['var(--g)','var(--a)','var(--r)'];
+const SOUTH=['E102','E104','E110','E122','E124','E129'];
+const SWEET=['aspartame','sucralose','acesulfame','saccharin','e950','e951','e954','e955'];
+const lvl=(k,v,d)=>{if(v==null)return -1;const th=TH[d?'drink':'food'][k];return v<=th[0]?0:v>th[1]?2:1};
+const limits=p=>({sugar:p.sex==='male'&&p.age==='adult'?36:25,salt:5,sat:20,fat:70,kcal:2000});
+const has=(txt,w)=>new RegExp('(^|[^a-z0-9])'+w.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'($|[^a-z0-9])','i').test(txt);
+const known=pr=>['sugar','fat','sat','salt'].filter(k=>pr.per100&&pr.per100[k]!=null).length;
+
+function score(pr,p){
+  const n=pr.per100,d=pr.isDrink,L=limits(p);let s=100;const lv={};
+  for(const k of ['sugar','fat','sat','salt']){lv[k]=lvl(k,n[k],d);if(lv[k]>0)s-=PEN[k][lv[k]]}
+  const sv=pr.serving;const pct=(k,ref)=>n[k]!=null&&sv?Math.round(n[k]*sv/100/ref*100):null;
+  const sugPct=pct('sugar',L.sugar),saltPct=pct('salt',L.salt),satPct=pct('sat',L.sat),kcalPct=pct('kcal',L.kcal),fatPct=pct('fat',L.fat);
+  if(sugPct!=null){if(sugPct>100)s-=30;else if(sugPct>50)s-=20;else if(sugPct>25)s-=10}
+  if(satPct!=null){if(satPct>50)s-=10;else if(satPct>25)s-=5}
+  if(saltPct!=null){if(saltPct>50)s-=10;else if(saltPct>25)s-=5}
+  if(kcalPct!=null&&kcalPct>25)s-=5;
+  if(!d&&n.kcal!=null&&n.kcal>400)s-=10;
+  if(n.fibre!=null&&n.fibre>=3)s+=5;if(n.protein!=null&&n.protein>=8)s+=5;
+  const ing=(pr.ingredients||'').toLowerCase();
+  const adds=(pr.additives||[]).map(x=>String(x).toUpperCase().replace(/[^A-Z0-9]/g,''));
+  const colours=SOUTH.filter(c=>adds.includes(c)||has(ing,c));if(colours.length)s-=10;
+  const sweet=d&&SWEET.some(w=>ing.includes(w));if(sweet)s-=15;
+  const caf=pr.caffeine||(/caffeine/.test(ing)?10:0);const young=p.age!=='adult';
+  if(caf>15)s-=10;if(caf>0&&young)s-=10;
+  if(p.gsugar&&lv.sugar===2)s-=5;if(p.gsalt&&lv.salt===2)s-=5;if(p.gcaf&&caf>0)s-=5;
+  s=Math.max(5,Math.min(100,Math.round(s)));
+  if(pr.source==='knowledge')s=Math.min(s,95);
+  const band=s>=75?0:s>=45?1:2;
+  const short=[],long=[],good=[];
+  if(lv.sugar===2){short.push(t('fx_sugarS'));long.push(t('fx_sugarL'))}
+  if(lv.fat===2&&lv.sat!==2)long.push(t('fx_fatL'));
+  if(lv.sat===2)long.push(t('fx_satL'));
+  if(lv.salt===2){short.push(t('fx_saltS'));long.push(t('fx_saltL'))}
+  if(!d&&n.kcal>400)long.push(t('fx_kcalL'));
+  if(caf>0)short.push(t(young?'fx_cafYoung':'fx_cafAdult'));
+  if(colours.length)long.push(t('fx_colours',{c:colours.join(', ')}));
+  if(sweet)long.push(t('fx_sweet'));
+  if(n.fibre>=3)good.push(t('good_fibre'));
+  if(n.protein>=8)good.push(t('good_protein'));
+  if(band===0&&!good.length)good.push(t('good_none'));
+  if(!short.length)short.push(t('short_none'));
+  if(!long.length)long.push(t(band===2?'long_red':'long_ok'));
+  return{s,band,lv,sugPct,saltPct,satPct,kcalPct,fatPct,short,long,good,L};
+}
+
+/* ===== halal ===== */
+function halal(pr){
+  const H=window.SC_HALAL;const ing=(pr.ingredients||'').toLowerCase();
+  const rows=[];let worst=-1;const ingVin=ing.replace(/wine vinegar/g,'§');
+  for(const [words,why,code] of H.haram){const f=words.filter(w=>has(ingVin,w));if(f.length){rows.push({l:2,items:f,code,why});worst=2}}
+  const halalGel=/halal (gelatin|gelatine)/.test(ing);
+  for(const [words,why,code] of H.doubtful){const f=words.filter(w=>has(ing,w));if(f.length&&!(halalGel&&/gelatin/.test(f[0]))){rows.push({l:1,items:f,code,why});worst=Math.max(worst,1)}}
+  const cert=pr.certified&&pr.certified.by?pr.certified:null;
+  const label=pr.halalLogoSeen===true||pr.halalLabel===true;
+  let r;
+  if(worst===2)r={l:2,t:t('h_not')};
+  else if(cert)r={l:0,t:t('h_cert')};
+  else if(worst===1&&!label)r={l:1,t:t('h_doubt')};
+  else if(label)r={l:0,t:t('h_label')};
+  else if(!ing.trim())r={l:-1,t:t('h_unknown')};
+  else r={l:0,t:t('h_ok')};
+  r.rows=rows;r.cert=cert;r.hasIng=!!ing.trim();return r;
+}
+
+/* ===== boycott ===== */
+function boycottHits(text){return window.SC_BOYCOTT.filter(e=>e.terms.some(term=>has(text,term)))}
+function boycott(pr){
+  const hay=[pr.brand,pr.parentCompany,pr.name].filter(Boolean).join(' | ');
+  const min=+profile.bmin||2;const hits=boycottHits(hay);
+  const lvl=hits.filter(e=>e.level>=min).reduce((m,e)=>Math.max(m,e.level),0);
+  let tx,l;
+  if(lvl===3){tx=t('b_listed');l=2}else if(lvl===2){tx=t('b_linked');l=1}else if(lvl===1){tx=t('b_viral');l=1}
+  else if(!pr.brand&&!pr.parentCompany){tx=t('b_unknown');l=-1}else{tx=t('b_none');l=0}
+  return{t:tx,l,hits};
+}
+
+/* ===== where to buy (Oman: Talabat, Lulu) ===== */
+const SHOPS={om:[{name:'Talabat',url:'https://www.talabat.com/oman/groceries'},{name:'Lulu',url:'https://gcc.luluhypermarket.com/en-om/grocery/'}]};
+function shopsFor(){const min=+profile.bmin||2;return (SHOPS[profile.country]||[]).filter(s=>!boycottHits(s.name).some(e=>e.level>=min))}
+
+/* ===== render ===== */
+function ring(s,band){const C=2*Math.PI*48,f=Math.max(C*s/100,6);return `<svg class="ring" viewBox="0 0 120 120" role="img" aria-label="${s}%"><circle cx="60" cy="60" r="48" fill="none" stroke="var(--card)" stroke-width="13"/><circle cx="60" cy="60" r="48" fill="none" stroke="${COL[band]}" stroke-width="13" stroke-linecap="round" stroke-dasharray="${f} ${C}" transform="rotate(-90 60 60)"/><text x="60" y="70" text-anchor="middle" direction="ltr">${s}%</text></svg>`}
+const dot=l=>l<0?'var(--gr)':COL[l];
+function stk(key,name,r){return `<button class="stk" type="button" data-sheet="${key}"><i style="background:${dot(r.l)}"></i><b>${r.t}</b><span>${name}</span></button>`}
+const sent=new WeakSet();
+function track(pr){if(sent.has(pr))return;sent.add(pr);post('/api/event',{device:DEV,name:pr.name}).catch(()=>{})}
+function footer(){return `<button class="btn ghost" data-reset type="button" style="width:100%;margin-top:10px">${t('another')}</button><button class="flagbtn" data-flag type="button">${t('wrong')}</button>`}
+
+function render(pr){
+  last={pr};track(pr);
+  const H=profile.halal?halal(pr):null,B=profile.boycott?boycott(pr):null;last.H=H;last.B=B;
+  const stickRow=r=>`<div class="stickers">${stk('health',t('health'),r)}${H?stk('halal',t('halal'),H):'<span></span>'}${B?stk('boycott',t('boycott'),B):'<span></span>'}</div>`;
+  if(known(pr)<3){
+    last.r=null;
+    $('#result').innerHTML=`<article class="tag"><div class="nodata"><b>${esc(pr.name)}</b><p style="margin:0 0 6px">${pr.brand?esc(pr.brand)+' · ':''}${t('noData')}</p><p class="mini" style="margin:0">${t('noDataTip')}</p></div>${(H||B)?stickRow({l:-1,t:t('needBack')}):''}<div class="blk">${footer()}</div></article>`;
+    return;
+  }
+  const r=score(pr,profile);last.r=r;
+  const n=pr.per100,d=pr.isDrink,unit=d?'ml':'g';
+  const hasPortion=!!pr.serving,perPortion=hasPortion&&!show100;
+  const what=tPlain(pr.portionType==='serving'?'wServing':'wPack');
+  const PCT={kcal:r.kcalPct,sugar:r.sugPct,sat:r.satPct,fat:r.fatPct,salt:r.saltPct};
+  const fmt=x=>x>=10?Math.round(x):Math.round(x*10)/10;
+  const bars=['kcal','sugar','sat','fat','salt'].map(k=>{const v=n[k];if(v==null)return '';const lv=k==='kcal'?-1:r.lv[k];const col=lv<0?'var(--gr)':COL[lv];
+    const amt=perPortion?fmt(v*pr.serving/100):v,u=k==='kcal'?'kcal':'g';
+    const w=perPortion?Math.min(100,PCT[k]||0):(k==='kcal'?Math.min(100,v/600*100):Math.min(100,v/(TH[d?'drink':'food'][k][1]*1.6)*100));
+    return `<div class="nut"><span>${t('nut_'+k)}</span><div class="bar"><i style="width:${Math.max(4,w)}%;background:${col}"></i></div><span class="v">${esc(amt)} ${u}</span>${perPortion?`<span class="pc">${t('dailyPct',{p:PCT[k]??'–'})}</span>`:''}</div>`}).join('');
+  const share=[];
+  const head=perPortion?t(pr.portionType==='serving'?'perServing':'perPack',{n:pr.serving,u:unit}):t('per100',{u:unit});
+  const toggle=hasPortion?`<button class="tgl" type="button" data-toggle100>${perPortion?t('btn100',{u:unit}):t('btnPortion',{w:what})}</button>`:'';
+  const src=pr.source;
+  const chips=[`<span class="chip${src==='knowledge'?' warn':src==='verified'?' ok':''}">${t('src_'+src)}</span>`];
+  if(src==='knowledge'&&pr.confidence)chips.push(`<span class="chip warn">${t('conf',{c:tPlain('c_'+pr.confidence)})}</span>`);
+  if(pr.barcode)chips.push(`<span class="chip" dir="ltr">${esc(pr.barcode)}</span>`);
+  const shops=shopsFor();
+  const wtb=pr.swap&&pr.swap.name?(shops.length?`<div class="wtb"><span>${t('findOn')}</span>${shops.map((s,i)=>`<button class="shop" type="button" data-shop="${i}">${esc(s.name)}</button>`).join('')}</div><p class="mini" id="wtbMsg" style="margin:6px 0 0"></p>`:(profile.country==='my'?`<p class="mini" style="margin:8px 0 0">${t('wtbSoon')}</p>`:'')):'';
+  $('#result').innerHTML=`<article class="tag">
+   <div class="tag-hd">${ring(r.s,r.band)}<div><div class="verdict" style="color:${COL[r.band]}">${t('verd'+r.band)}</div><h2 style="font-size:20px;margin-top:4px">${esc(pr.name)}</h2>${pr.brand?`<div class="mini">${esc(pr.brand)}</div>`:''}${pr.plain?`<p style="margin:6px 0 0;font-size:15px">${esc(pr.plain)}</p>`:''}<div class="chips">${chips.join('')}</div></div></div>
+   ${stickRow({l:r.band,t:r.s+'%'})}
+   <div class="blk"><div class="bh"><h3>${head}</h3>${toggle}</div>${bars}<p class="mini" style="margin:8px 0 0">${perPortion?t('dailyNote',{s:r.L.sugar}):(hasPortion?t('colourNote',{u:unit}):t('noPortion',{u:unit}))}</p>${src==='knowledge'?`<p class="mini" style="margin:6px 0 0">${t('estNote')}</p>`:''}</div>
+   <div class="blk"><h3>${t('effects')}</h3><div class="fx"><div><h4>${t('now')}</h4><ul>${r.short.map(x=>`<li>${x}</li>`).join('')}</ul></div><div><h4>${t('often')}</h4><ul>${r.long.map(x=>`<li>${x}</li>`).join('')}</ul></div></div>${r.good.length?`<p style="margin:12px 0 0;font-size:15px;color:var(--g)">${r.good.join(' ')}</p>`:''}</div>
+   ${pr.swap&&pr.swap.name&&r.band>0?`<div class="blk"><div class="swap"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="17" fill="var(--g)"/><path d="M10 14h12l-3-3M24 20H12l3 3" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>${t('swapIt',{n:pr.swap.name})}</b><div style="font-size:14px">${esc(pr.swap.why)}</div></div></div>${wtb}</div>`:''}
+   <div class="blk"><p class="mini" style="margin:0 0 10px">${t('didBuy')}</p><div class="acts"><button class="btn" data-pick="1" type="button">${t('bought')}</button><button class="btn ghost" data-pick="0" type="button">${t('putBack')}</button></div>${footer()}</div>
+  </article>`;
+}
+
+/* ===== sheets ===== */
+function openSheet(html){$('#sheetBody').innerHTML=html;$('#sheet').classList.add('on');$('#sheetBg').classList.add('on');$('#sheet').scrollTop=0}
+function closeSheet(){$('#sheet').classList.remove('on');$('#sheetBg').classList.remove('on')}
+function srcLink(key,detail){const s=window.SC_SOURCES[key];if(!s)return '';return `<a class="src" href="${esc(safeUrl(s.url))}" target="_blank" rel="noopener" dir="ltr" style="text-align:left"><b>${esc(s.name)}</b>${esc(detail)}<br><small>${esc(s.date)} · ↗</small></a>`}
+function boycottSheet(){
+  const B=last.B,min=+profile.bmin||2;const LV={3:['lv3','var(--r)'],2:['lv2','var(--a)'],1:['lv1','var(--gr)']};
+  const hits=B.hits.map(e=>`<div class="hit"><h3><i style="background:${LV[e.level][1]}"></i>${esc(e.name)}</h3><p class="mini" style="margin:4px 0 0">${t(LV[e.level][0])}${e.level<min?t('notCounted'):''}</p><p style="margin:8px 0 0;font-size:15px" dir="ltr">${esc(e.why)}</p>${e.sources.map(([k,dt])=>srcLink(k,dt)).join('')}${e.note?`<p class="mini" style="margin:10px 0 0" dir="ltr">${esc(e.note)}</p>`:''}</div>`).join('');
+  openSheet(`<h2 id="sheetTitle">${t('boyT')}</h2><p class="mini" style="margin:0">${t('brandOwner',{b:last.pr.brand||tPlain('unknownW'),o:last.pr.parentCompany||tPlain('unknownW')})}</p>
+   ${hits||`<div class="hit"><h3><i style="background:var(--g)"></i>${t('notFoundT')}</h3><p style="margin:8px 0 0;font-size:15px">${t('notFoundD')}</p></div>`}
+   <div class="hit"><h3>${t('liveT')}</h3><p class="mini" style="margin:4px 0 10px">${t('liveD')}</p><button class="btn" id="liveBtn" type="button" style="width:100%"${aiOn&&webOn?'':' disabled'}>${aiOn&&webOn?t('liveBtn'):t('liveOff')}</button><div id="liveOut"></div></div>
+   <p class="mini" style="margin-top:14px">${t('bNote',{d:window.SC_LIST_DATE||''})}</p>`);
+}
+function halalSheet(){
+  const H=last.H,pr=last.pr;const C={2:'var(--r)',1:'var(--a)'};
+  const rows=H.rows.map(x=>`<div class="hit"><h3><i style="background:${C[x.l]}"></i><span dir="ltr">${esc(x.items.join(', '))}</span></h3><p style="margin:6px 0 0;font-size:15px">${t('hr_'+x.code)}</p></div>`).join('');
+  openSheet(`<h2 id="sheetTitle">${t('halT',{t:H.t})}</h2>
+   ${H.cert?`<div class="row2"><span>${t('certRow')}</span><span>${esc(H.cert.by)}${safeUrl(H.cert.url)?` · <a href="${esc(H.cert.url)}" target="_blank" rel="noopener">${t('openW')} ↗</a>`:''}</span></div>`:''}
+   <div class="row2"><span>${t('logoRow')}</span><span>${pr.halalLogoSeen===true?t('logoSeen'):pr.halalLogoSeen===false?t('logoNot'):t('notChecked')}</span></div>
+   <div class="row2"><span>${t('dbRow')}</span><span>${pr.halalLabel===true?t('dbYes'):pr.source==='database'?t('dbNo'):'—'}</span></div>
+   <div class="row2"><span>${t('ingRow')}</span><span>${H.hasIng?t('yes'):t('noneFound')}</span></div>
+   ${rows||(H.hasIng?`<div class="hit"><h3><i style="background:var(--g)"></i>${t('noRed')}</h3></div>`:'')}
+   <div class="hit"><h3>${t('verifyT')}</h3><p class="mini" style="margin:4px 0 0">${t('verifyD')}</p>${window.SC_HALAL.verify.map(([nm,u])=>`<a class="src" href="${esc(safeUrl(u))}" target="_blank" rel="noopener"><b>${esc(nm)}</b><small>↗</small></a>`).join('')}</div>`);
+}
+function healthSheet(){
+  const pr=last.pr;const n=pr.per100;
+  const row=(k,u)=>n[k]!=null?`<div class="row2"><span>${t('nut_'+k)}</span><span dir="ltr">${esc(n[k])} ${u}</span></div>`:'';
+  openSheet(`<h2 id="sheetTitle">${t('scoreT')}</h2><p class="mini" style="margin:0 0 8px">${t('src_'+pr.source)}</p>
+   ${['kcal','sugar','sat','fat','salt','fibre','protein'].map(k=>row(k,k==='kcal'?'kcal':'g')).join('')}
+   <div class="note">${t('scoreNote')}</div>
+   ${pr.ingredients?`<h3 style="margin-top:16px;font-size:16px">${t('ingredients')}</h3><p style="font-size:14px" dir="ltr">${esc(pr.ingredients)}</p>`:''}`);
+}
+function flagSheet(){
+  const R=['product','numbers','halal','boycott','swap','other'];
+  openSheet(`<h2 id="sheetTitle">${t('flagT')}</h2><p class="mini" style="margin:0 0 8px">${t('flagD',{n:last.pr.name})}</p>
+   <div id="flagForm">${R.map((k,i)=>`<label class="reason"><input type="radio" name="fr" value="${k}"${i===0?' checked':''}> ${t('r_'+k)}</label>`).join('')}
+   <textarea id="flagNote" rows="3" maxlength="240" placeholder="${esc(tPlain('flagNotePh'))}" style="width:100%;margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.4"></textarea>
+   <button class="btn" id="flagSend" type="button" style="width:100%;margin-top:10px">${t('flagSend')}</button><p class="status" id="flagStatus"></p></div>`);
+}
+async function sendFlag(){
+  const reason=(document.querySelector('input[name="fr"]:checked')||{}).value||'other';
+  const pr=last.pr;$('#flagSend').disabled=true;$('#flagStatus').innerHTML='<span class="spin"></span>'+t('sending');
+  try{const r=await post('/api/flag',{device:DEV,reason,note:$('#flagNote').value,product:{key:pr.key||'',name:pr.name,brand:pr.brand,barcode:pr.barcode,source:pr.source,score:last.r?last.r.s+'%':'no score',halal:last.H?last.H.t:'',boycott:last.B?last.B.t:''}});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok){$('#flagStatus').textContent=j.error||tPlain('flagErr');$('#flagSend').disabled=false;return}
+    $('#flagForm').innerHTML=`<div class="note" style="margin-top:4px">${t('flagThanks')}</div>`;}
+  catch(e){$('#flagStatus').innerHTML=t('noConn');$('#flagSend').disabled=false}
+}
+async function liveCheck(){
+  const out=$('#liveOut'),btn=$('#liveBtn');btn.disabled=true;out.innerHTML=`<p class="status"><span class="spin"></span>${t('liveSearching')}</p>`;
+  const pr=last.pr;
+  const ask=`Search the web for whether the brand "${pr.brand||pr.name}"${pr.parentCompany?` or its owner "${pr.parentCompany}"`:''} is currently on any boycott list or campaign related to Israel/Palestine (for example the BDS movement, the UN OHCHR settlements database, Ethical Consumer, Boycat, BDS Malaysia, or major news reports). Be accurate and neutral. If an organisation has said the brand is NOT on its list, report that too. Write "claim" and "summary" in ${LANGNAME[profile.lang]}.
+Return ONLY JSON: {"findings":[{"source":string,"url":string (https),"claim":string (under 25 words, neutral),"date":string}],"summary":string (under 30 words)}. At most 6 findings.`;
+  try{const v=parseJson(await claude([{type:'text',text:ask}],{web:true,max_tokens:2000}));const f=(v.findings||[]).slice(0,6);
+    out.innerHTML=`<p style="font-size:15px;margin:12px 0 0">${esc(v.summary||'')}</p>`+(f.length?f.map(x=>{const u=safeUrl(x.url);return `<a class="src" ${u?`href="${esc(u)}" target="_blank" rel="noopener"`:''}><b>${esc(x.source)}</b>${esc(x.claim)}<br><small>${esc(x.date||'')}${u?' · ↗':''}</small></a>`}).join(''):`<p class="mini">${t('liveNone')}</p>`)+`<p class="mini">${t('liveNote')}</p>`;}
+  catch(e){out.innerHTML=`<p class="status err">${errText(e)}</p>`;btn.disabled=false}
+}
+
+/* ===== AI (through this app's server) ===== */
+async function claude(content,opt={}){
+  if(!aiOn)throw{code:'paused'};
+  const ctrl=new AbortController();const tm=setTimeout(()=>ctrl.abort(),opt.web?90000:45000);
+  let r;
+  try{r=await fetch('/api/ai',{method:'POST',signal:ctrl.signal,headers:{'content-type':'application/json'},body:JSON.stringify({content,max_tokens:opt.max_tokens||1500,web:!!opt.web})})}
+  catch(e){clearTimeout(tm);throw{code:e.name==='AbortError'?'timeout':'network'}}
+  clearTimeout(tm);
+  const j=await r.json().catch(()=>({}));
+  if(r.status===403&&j.paused){setOpen(false);throw{code:'paused'}}
+  if(r.status===429&&j.cap)throw{code:'cap'};
+  if(!r.ok)throw{code:'api',status:r.status,message:j.error||''};
+  return j.text||'';
+}
+function parseJson(tx){tx=String(tx||'').replace(/<think>[\s\S]*?<\/think>/g,'').replace(/```(?:json)?/gi,'');const s=tx.indexOf('{'),e=tx.lastIndexOf('}');if(s<0||e<=s)throw{code:'parse'};try{return JSON.parse(tx.slice(s,e+1))}catch(x){try{return JSON.parse(tx.slice(s,e+1).replace(/,\s*([}\]])/g,'$1'))}catch(y){throw{code:'parse'}}}}
+async function retryParse(fn){try{return await fn()}catch(e){if(e&&e.code==='parse')return await fn();throw e}}
+function errText(e){
+  if(!e)return t('e_generic');
+  if(e.code==='paused')return t('e_paused');if(e.code==='cap')return t('e_cap');
+  if(e.code==='timeout')return t('e_timeout');if(e.code==='network')return t('e_network');
+  if(e.code==='api')return e.status===429?t('e_429'):t('e_ai',{m:e.message||e.status});
+  if(e.code==='parse')return t('e_parse');
+  return t('e_generic');
+}
+const COUNTRY={om:'Oman',my:'Malaysia'};
+function keysSpec(){return `{"found":boolean,"name":string (product name with flavour/variant, as printed),"brand":string,"parentCompany":string (company that owns the brand in ${COUNTRY[profile.country]}),"barcode":string|null (digits only, if a barcode number is readable in the photo),"isDrink":boolean,"pack":number|null (net weight or volume of the whole pack in g or ml, as printed on the pack; if not visible, the usual pack size for this product),"servingSize":number|null (one serving in g or ml if the label states a serving size, else null),"per100":{"kcal":number|null,"sugar":number|null,"fat":number|null,"sat":number|null,"salt":number|null,"fibre":number|null,"protein":number|null},"numbersFrom":"label"|"knowledge","confidence":"high"|"medium"|"low","ingredients":string (comma-separated, lower case, English),"additives":string[] (E-numbers),"caffeine":number|null (mg per 100 g/ml),"halalLogoSeen":boolean|null (true only if a halal logo is visible in the photo),"plain":string (in ${LANGNAME[profile.lang]}, under 20 words: what this snack mostly is, in plain words a 14-year-old gets),"swap":{"name":string (a real product name as sold),"why":string (in ${LANGNAME[profile.lang]}, under 14 plain words)} (a healthier snack of the same kind that is commonly sold in ${COUNTRY[profile.country]} supermarkets${profile.country==='om'?' such as Lulu and on Talabat':''}),"pick":number|null}`}
+const RULES=`Rules:
+- Values per 100 g (or 100 ml for drinks). Salt, not sodium (salt = sodium x 2.5).
+- If the label only gives values per serving, convert them to per 100 g using the serving size.
+- If the nutrition panel is visible, read it exactly and set numbersFrom "label".
+- If only the FRONT of the pack is shown, or only a name is given, identify the exact product and give its typical nutrition and ingredients from your knowledge, with numbersFrom "knowledge" and an honest confidence. Do NOT leave the nutrition null just because the back isn't shown.
+- Use null only for a value you truly cannot know. Set found false only if you cannot tell what product it is.
+- Return ONLY the JSON object, nothing else.`;
+async function aiIdentify(text,blob,cands){
+  const content=[];
+  if(blob){const b64=await toB64(blob);content.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data:b64}})}
+  let tx=`You are the label reader for "${APP_NAME}", a snack app for teens and families in Oman and Malaysia.\n`;
+  if(blob)tx+='Identify the food or drink in the attached photo (it may show the front, ingredients or nutrition panel).\n';
+  if(text)tx+='The user typed: '+JSON.stringify(text)+'.\n';
+  if(cands&&cands.length)tx+='Possible database matches (index: name | brand): '+cands.map((c,i)=>`${i}: ${c.name} | ${c.brand}`).join('; ')+'. Set "pick" to the index that is the same product, or null if none match.\n';
+  tx+='Return ONE JSON object with exactly these keys:\n'+keysSpec()+'\n'+RULES;
+  content.push({type:'text',text:tx});
+  return retryParse(async()=>parseJson(await claude(content,{max_tokens:2500})));
+}
+async function aiExplain(pr){
+  const tx=`Snack: ${pr.name} by ${pr.brand||'unknown brand'}. Ingredients: ${(pr.ingredients||'unknown').slice(0,600)}. Sugar ${pr.per100.sugar} g, salt ${pr.per100.salt} g per 100.
+Return ONLY JSON: {"plain":string (in ${LANGNAME[profile.lang]}, under 20 words: what it mostly is, plain words for a 14-year-old),"swap":{"name":string (a real product name as sold),"why":string (in ${LANGNAME[profile.lang]}, under 14 words)} (a healthier snack of the same kind sold in ${COUNTRY[profile.country]}${profile.country==='om'?' at Lulu or on Talabat':''}),"parentCompany":string (company that owns this brand)}`;
+  return retryParse(async()=>parseJson(await claude([{type:'text',text:tx}],{max_tokens:600})));
+}
+function toB64(blob){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(blob)})}
+function shrink(file){return new Promise(res=>{const img=new Image();img.onload=()=>{const k=Math.min(1,1400/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);c.toBlob(b=>res(b||file),'image/jpeg',.85);URL.revokeObjectURL(img.src)};img.onerror=()=>res(file);img.src=URL.createObjectURL(file)})}
+
+/* pack vs serving: show what one person actually eats */
+function portionOf(pack,sv){
+  if(pack!=null&&(pack<=0||pack>5000))pack=null;if(sv!=null&&(sv<=0||sv>2000))sv=null;
+  if(sv&&pack&&pack>sv*1.5)return{pack,servingSize:sv,serving:sv,portionType:'serving'};
+  if(pack&&pack<=1000)return{pack,servingSize:sv,serving:pack,portionType:'pack'};
+  if(sv)return{pack,servingSize:sv,serving:sv,portionType:'serving'};
+  return{pack,servingSize:sv,serving:null,portionType:null};
+}
+/* ===== Open Food Facts ===== */
+const OFF_FIELDS='code,product_name,product_name_en,brands,brand_owner,nutriments,ingredients_text,ingredients_text_en,labels_tags,additives_tags,product_quantity,serving_quantity,categories_tags';
+async function getJ(url,ms=9000){const c=new AbortController();const tm=setTimeout(()=>c.abort(),ms);try{const r=await fetch(url,{signal:c.signal});clearTimeout(tm);if(!r.ok)return null;return await r.json()}catch(e){clearTimeout(tm);return null}}
+function fromOFF(p){
+  const n=p.nutriments||{};const g=k=>num(n[k]);const tags=p.categories_tags||[];
+  const isDrink=tags.some(x=>/beverage|drinks|sodas|waters|juices|teas|coffees/.test(x))&&!tags.some(x=>/yogurt|cheeses/.test(x));
+  const por=portionOf(num(p.product_quantity),num(p.serving_quantity));
+  let salt=g('salt_100g');if(salt==null&&g('sodium_100g')!=null)salt=num(g('sodium_100g')*2.5);
+  return{name:(p.product_name_en||p.product_name||'Unknown product').slice(0,90),brand:String(p.brands||'').split(',')[0].trim(),parentCompany:p.brand_owner||'',isDrink,...por,
+    per100:{kcal:g('energy-kcal_100g'),sugar:g('sugars_100g'),fat:g('fat_100g'),sat:g('saturated-fat_100g'),salt,fibre:g('fiber_100g'),protein:g('proteins_100g')},
+    ingredients:String(p.ingredients_text_en||p.ingredients_text||'').toLowerCase(),additives:(p.additives_tags||[]).map(x=>x.replace(/^[a-z]+:/,'').toUpperCase()),
+    caffeine:null,halalLabel:(p.labels_tags||[]).some(x=>/halal/.test(x)),halalLogoSeen:null,source:'database',barcode:p.code||'',plain:'',swap:null};
+}
+async function offBarcode(code){const j=await getJ(`${OFF}/api/v2/product/${encodeURIComponent(code)}.json?fields=${OFF_FIELDS}`);return j&&j.status===1&&j.product?fromOFF(Object.assign({code},j.product)):null}
+async function offSearch(q){const j=await getJ(`${OFF}/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=6&fields=${OFF_FIELDS}`);return j&&Array.isArray(j.products)?j.products.map(fromOFF):[]}
+function fromAI(v,blob){
+  const p=v.per100||{};
+  return{name:String(v.name||'Unknown snack').slice(0,90),brand:String(v.brand||'').slice(0,60),parentCompany:String(v.parentCompany||'').slice(0,80),isDrink:!!v.isDrink,
+    per100:{kcal:num(p.kcal),sugar:num(p.sugar),fat:num(p.fat),sat:num(p.sat),salt:num(p.salt),fibre:num(p.fibre),protein:num(p.protein)},
+    ingredients:String(v.ingredients||'').toLowerCase(),additives:Array.isArray(v.additives)?v.additives.slice(0,30).map(String):[],caffeine:num(v.caffeine),
+    halalLogoSeen:v.halalLogoSeen===true?true:v.halalLogoSeen===false?false:null,halalLabel:null,...portionOf(num(v.pack),num(v.servingSize)),
+    source:v.numbersFrom==='label'&&blob?'label':'knowledge',confidence:['high','medium','low'].includes(v.confidence)?v.confidence:'medium',
+    barcode:/^\d{8,14}$/.test(String(v.barcode||''))?String(v.barcode):'',plain:String(v.plain||'').slice(0,160),swap:v.swap&&typeof v.swap==='object'&&v.swap.name?{name:String(v.swap.name).slice(0,60),why:String(v.swap.why||'').slice(0,120)}:null};
+}
+function merge(db,ai){return Object.assign({},db,{plain:ai.plain||db.plain,swap:ai.swap||db.swap,parentCompany:db.parentCompany||ai.parentCompany,halalLogoSeen:ai.halalLogoSeen,...(db.serving?{}:{pack:ai.pack,servingSize:ai.servingSize,serving:ai.serving,portionType:ai.portionType}),ingredients:db.ingredients||ai.ingredients})}
+
+/* ===== Snack Check product database ===== */
+async function dbGet(params){const j=await getJ('/api/product?'+new URLSearchParams(params),6000);return j&&j.product?j:null}
+function fromDb(res){const rec=res.product;const tx=(rec.text||{})[profile.lang]||{};
+  return Object.assign({},rec,{source:rec.verified?'verified':(rec.origin==='knowledge'?'knowledge':'saved'),plain:tx.plain||'',swap:tx.swap&&tx.swap.name?tx.swap:null,key:res.key})}
+async function dbSave(pr,aliases){
+  if(!['database','label','knowledge','saved','verified'].includes(pr.source))return;
+  const origin=['saved','verified'].includes(pr.source)?(pr.origin||'database'):pr.source;
+  const text=pr.plain||pr.swap?{[profile.lang]:{plain:pr.plain||'',swap:pr.swap||null}}:{};
+  try{const r=await post('/api/product',{barcode:pr.barcode||'',aliases:(aliases||[]).filter(Boolean),product:{name:pr.name,brand:pr.brand,parentCompany:pr.parentCompany,isDrink:pr.isDrink,serving:pr.serving,pack:pr.pack,portionType:pr.portionType,per100:pr.per100,ingredients:pr.ingredients,additives:pr.additives,caffeine:pr.caffeine,halalLogoSeen:pr.halalLogoSeen,halalLabel:pr.halalLabel,confidence:pr.confidence,origin,text}});
+    const j=await r.json().catch(()=>({}));if(j.key)pr.key=j.key}catch(e){}
+}
+
+/* ===== flows ===== */
+function say(html,err,spin){const s=$('#status');s.innerHTML=(spin?'<span class="spin"></span>':'')+html;s.classList.toggle('err',!!err)}
+function setBusy(b){busy=b;$('#go').disabled=b;$('#scanBtn').disabled=b}
+async function enrich(pr){if(!aiOn||(pr.plain&&pr.swap))return;try{const v=await aiExplain(pr);pr.plain=String(v.plain||'').slice(0,160);pr.swap=v.swap&&v.swap.name?{name:String(v.swap.name).slice(0,60),why:String(v.swap.why||'').slice(0,120)}:pr.swap;if(!pr.parentCompany&&v.parentCompany)pr.parentCompany=String(v.parentCompany).slice(0,80);if(last&&last.pr===pr)render(pr);dbSave(pr,[])}catch(e){}}
+async function showFromDb(res){const pr=fromDb(res);say('');render(pr);enrich(pr);return pr}
+async function byBarcode(code){
+  if(busy)return;setBusy(true);say(t('barcodeLook',{c:code}),false,true);
+  try{
+    const own=await dbGet({barcode:code});
+    if(own&&known(own.product)>=3){await showFromDb(own);return}
+    const pr=await offBarcode(code);
+    if(pr&&known(pr)>=3){say('');render(pr);await dbSave(pr,[]);enrich(pr);return}
+    if(pr){say(t('barcodeNoNut'),true);render(pr);enrich(pr);return}
+    say(t('barcodeNone'),true);
+  }finally{setBusy(false)}
+}
+async function check(){
+  if(busy)return;const text=$('#q').value.trim();
+  if(!text&&!imgBlob){say(t('needInput'),true);return}
+  setBusy(true);
+  try{
+    if(text&&!imgBlob){
+      say(t('searchingDb'),false,true);
+      const own=await dbGet({q:text});
+      if(own&&known(own.product)>=3){await showFromDb(own);return}
+    }
+    if(!aiOn){
+      if(text&&!imgBlob){const c=await offSearch(text);const hit=c.find(x=>known(x)>=3);if(hit){say(t('bestMatch'));render(hit);dbSave(hit,[text]);return}}
+      $('#keywarn').style.display='block';say('');return;
+    }
+    if(imgBlob&&!text&&typeof Html5Qrcode!=='undefined'){
+      say(t('reading'),false,true);
+      const code=await decodeLocal(imgOrig||imgBlob,4000);
+      if(code){
+        const own=await dbGet({barcode:code});
+        if(own&&known(own.product)>=3){await showFromDb(own);return}
+        const db=await offBarcode(code);
+        if(db&&known(db)>=3){say('');render(db);dbSave(db,[]);enrich(db);return}
+      }
+    }
+    let cands=[];
+    if(text&&!imgBlob){say(t('searching'),false,true);cands=(await offSearch(text)).filter(x=>known(x)>=3).slice(0,5)}
+    say(t(imgBlob?'reading':'identifying'),false,true);
+    const v=await aiIdentify(text,imgBlob,cands);
+    if(!v||v.found===false){say(t('cantTell'),true);return}
+    const ai=fromAI(v,imgBlob);let pr=ai;
+    if(Number.isInteger(v.pick)&&cands[v.pick])pr=merge(cands[v.pick],ai);
+    else if(ai.barcode&&ai.source!=='label'){
+      say(t('foundBarcode'),false,true);
+      const own=await dbGet({barcode:ai.barcode});
+      if(own&&known(own.product)>=3){await showFromDb(own);return}
+      const db=await offBarcode(ai.barcode);if(db&&known(db)>=3)pr=merge(db,ai);
+    }
+    say('');render(pr);dbSave(pr,text?[text]:[]);
+  }catch(e){say(errText(e),true)}
+  finally{setBusy(false)}
+}
+
+/* ===== barcode scanner ===== */
+function camReason(e){
+  if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return tPlain('camHttps');
+  const n=(e&&(e.name||String(e)))||'';
+  if(/NotAllowed|Permission/i.test(n))return tPlain('camDenied');
+  if(/NotFound|DevicesNotFound|Overconstrained/i.test(n))return tPlain('camNone');
+  if(/NotReadable|TrackStart|AbortError/i.test(n))return tPlain('camBusy');
+  return tPlain('camOther').replace('{e}',String(n).slice(0,80));
+}
+async function openScanner(){
+  if(typeof Html5Qrcode==='undefined'){say(t('scannerFail'),true);return}
+  $('#scanner').classList.add('on');$('#scanMsg').textContent=tPlain('pointAt');
+  if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('#scanMsg').textContent=camReason();return}
+  const F=Html5QrcodeSupportedFormats;
+  scanner=new Html5Qrcode('reader',{formatsToSupport:[F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E],verbose:false,experimentalFeatures:{useBarCodeDetectorIfSupported:true}});
+  try{await scanner.start({facingMode:'environment'},{fps:15,qrbox:(w,h)=>({width:Math.floor(w*.9),height:Math.floor(Math.min(h*.5,w*.6))}),videoConstraints:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080},advanced:[{focusMode:'continuous'}]}},code=>{const c=String(code).replace(/\D/g,'');if(!eanOk(c))return;closeScanner();$('#q').value='';byBarcode(c)},()=>{})}
+  catch(e){$('#scanMsg').textContent=camReason(e)}
+}
+/* ===== barcode from a photo: many distances, angles and zooms ===== */
+function eanOk(c){c=String(c||'');if(!/^(\d{8}|\d{12}|\d{13})$/.test(c))return false;const d=c.split('').map(Number);const chk=d.pop();let s=0;d.reverse().forEach((x,i)=>{s+=x*(i%2===0?3:1)});return (10-s%10)%10===chk}
+async function loadImg(file){
+  try{return await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){}
+  return await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file)});
+}
+function cut(img,sx,sy,sw,sh,maxSide,rot,enhance){
+  const k=Math.min(1,maxSide/Math.max(sw,sh));const w=Math.max(1,Math.round(sw*k)),hh=Math.max(1,Math.round(sh*k));
+  const c=document.createElement('canvas');const r=rot%180!==0;c.width=r?hh:w;c.height=r?w:hh;const x=c.getContext('2d');
+  if(enhance)x.filter='grayscale(1) contrast(1.6)';
+  x.translate(c.width/2,c.height/2);x.rotate(rot*Math.PI/180);x.drawImage(img,sx,sy,sw,sh,-w/2,-hh/2,w,hh);return c;
+}
+function* views(img){
+  const W=img.width,H=img.height;
+  for(const rot of [0,90]){
+    yield cut(img,0,0,W,H,1600,rot,false);
+    yield cut(img,0,0,W,H,1000,rot,true);
+    for(const f of [0.6,0.4])yield cut(img,W*(1-f)/2,H*(1-f)/2,W*f,H*f,1200,rot,true);   // zoom into the middle (barcode far away)
+  }
+  for(const n of [2,3,4]){                                                          // tiles: barcode far away and off-centre
+    const tw=W/n*1.5,th=H/n*1.5;
+    for(let i=0;i<n;i++)for(let j=0;j<n;j++){const sx=Math.min(W-tw,Math.max(0,i*W/n-tw*0.17)),sy=Math.min(H-th,Math.max(0,j*H/n-th*0.17));yield cut(img,sx,sy,Math.min(tw,W),Math.min(th,H),1100,0,true)}
+  }
+}
+const toFile=c=>new Promise(res=>c.toBlob(b=>res(new File([b],'v.jpg',{type:'image/jpeg'})),'image/jpeg',.92));
+async function decodeLocal(file,budgetMs){
+  const t0=Date.now();let img;try{img=await loadImg(file)}catch(e){return ''}
+  let det=null;
+  try{if('BarcodeDetector' in window){const f=await BarcodeDetector.getSupportedFormats();const want=['ean_13','ean_8','upc_a','upc_e'].filter(x=>f.includes(x));if(want.length)det=new BarcodeDetector({formats:want})}}catch(e){}
+  const F=Html5QrcodeSupportedFormats;let reader=null;
+  try{reader=new Html5Qrcode('bcFile',{formatsToSupport:[F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E],verbose:false,experimentalFeatures:{useBarCodeDetectorIfSupported:false}})}catch(e){}
+  try{
+    for(const c of views(img)){
+      if(Date.now()-t0>budgetMs)break;
+      if(det){try{const r=await det.detect(c);const v=r.map(x=>x.rawValue).find(eanOk);if(v)return v}catch(e){}}
+      if(reader){try{const v=String(await reader.scanFile(await toFile(c),false)).replace(/\D/g,'');if(eanOk(v))return v}catch(e){}}
+    }
+  }finally{try{reader&&reader.clear()}catch(e){}}
+  return '';
+}
+async function decodeWithAI(file){
+  if(!aiOn)return '';
+  try{const small=await shrink(file);const b64=await toB64(small);
+    const v=parseJson(await claude([{type:'image',source:{type:'base64',media_type:'image/jpeg',data:b64}},{type:'text',text:'Find the product barcode (EAN-13, EAN-8 or UPC) in this photo and read the digits printed under the bars. Return ONLY JSON: {"barcode": "digits" or null}. Do not guess digits you cannot see.'}],{max_tokens:100}));
+    const d=String(v.barcode||'').replace(/\D/g,'');return eanOk(d)?d:'';}catch(e){return ''}
+}
+async function barcodeFromPhoto(file){
+  if(!file)return;
+  $('#scanMsg').textContent=tPlain('reading');
+  try{
+    let code=typeof Html5Qrcode!=='undefined'?await decodeLocal(file,9000):'';
+    if(!code){$('#scanMsg').textContent=tPlain('identifying');code=await decodeWithAI(file)}
+    if(!code){$('#scanMsg').textContent=tPlain('barcodeNotRead');return}
+    await closeScanner();$('#q').value='';byBarcode(code);
+  }finally{$('#bcPhoto').value=''}
+}
+async function closeScanner(){$('#scanner').classList.remove('on');if(scanner){try{if(scanner.isScanning)await scanner.stop();scanner.clear()}catch(e){}scanner=null}}
+
+/* ===== week: goal, badges, share ===== */
+const dayKey=ts=>new Date(ts).toDateString();
+function monday(){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getTime()}
+function weekData(){
+  const m=monday(),w=hist.filter(h=>h.t>=m);
+  const good=w.filter(h=>h.bought&&h.band===0).length,back=w.filter(h=>h.bought===false&&h.band>0).length;
+  const days=new Set(hist.map(h=>dayKey(h.t)));let streak=0;const d=new Date();while(days.has(d.toDateString())){streak++;d.setDate(d.getDate()-1)}
+  const byDay={};for(const h of hist){(byDay[dayKey(h.t)]=byDay[dayKey(h.t)]||[]).push(h)}
+  const swapped=Object.values(byDay).some(list=>{const sorted=[...list].sort((a,b)=>a.t-b.t);const firstBack=sorted.findIndex(h=>h.bought===false&&h.band>0);return firstBack>=0&&sorted.slice(firstBack+1).some(h=>h.bought&&h.band===0)});
+  const badges=[['first',hist.length>=1],['reader',hist.length>=10],['good',good>=5],['will',back>=3],['roll',streak>=7],['swap',swapped]];
+  return{good,back,streak,badges};
+}
+const BADGE_ICON={first:'M12 20l6 6 12-12',reader:'M10 12h20M10 18h20M10 24h14',good:'M20 9l3 7 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z',will:'M14 26V14l6-5 6 5v12z',roll:'M20 9c5 6 6 10 1 17-2-4-6-5-6-9 0-3 3-5 5-8z',swap:'M11 16h17l-4-4M29 24H12l4 4'};
+function week(){
+  const W=weekData();
+  $('#stats').innerHTML=`<div class="stat"><b style="color:var(--g)">${W.good}</b><span>${t('st_good')}</span></div><div class="stat"><b style="color:var(--a)">${W.back}</b><span>${t('st_back')}</span></div><div class="stat"><b>${W.streak}</b><span>${t('st_streak')}</span></div>`;
+  $('#goal').innerHTML=`<b>${t('goalT')}</b><div class="mini">${W.good>=5?t('goalDone'):t('goalD',{n:W.good})}</div><div class="bar"><i style="width:${Math.min(100,W.good/5*100)}%;background:var(--g)"></i></div>`;
+  $('#badges').innerHTML=W.badges.map(([k,on])=>`<div class="badge${on?'':' off'}"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="${on?'var(--g)':'var(--card)'}"/><path d="${BADGE_ICON[k]}" fill="none" stroke="${on?'#fff':'var(--gr)'}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><b>${t('b_'+k)}</b><span class="mini">${t('b_'+k+'D')}</span></div>`).join('');
+  $('#hist').innerHTML=hist.length?hist.slice(0,50).map(h=>`<li><i style="background:${COL[h.band]}"></i><div>${esc(h.name)}<small>${new Date(h.t).toLocaleDateString(profile.lang==='ar'?'ar-OM':profile.lang==='ms'?'ms-MY':undefined,{weekday:'short',day:'numeric',month:'short'})} · ${t(h.bought?'histBought':h.bought===false?'histBack':'histChecked')}</small></div><b dir="ltr">${h.s}%</b></li>`).join(''):`<li style="display:block;padding:30px 0;text-align:center;color:var(--mute)">${t('histEmpty')}</li>`;
+}
+async function shareWeek(){
+  const W=weekData();const got=W.badges.filter(b=>b[1]).map(b=>tPlain('b_'+b[0]));
+  const D=document.createElement('div');const P=h=>{D.innerHTML=h;return D.textContent};
+  const text=[P(t('shareHead')),P(t('shareLine1',{g:W.good})),P(t('shareLine2',{b:W.back})),P(t('shareLine3',{s:W.streak})),P(t('shareLine4',{list:got.length?got.join(', '):tPlain('shareNone')})),location.href.split('#')[0]].join('\n');
+  try{if(navigator.share){await navigator.share({text});return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(text);$('#shareStatus').innerHTML=t('shared')}catch(e){$('#shareStatus').textContent=text}
+}
+
+/* ===== me ===== */
+function loadMe(){const f=$('#meForm');for(const k of ['lang','country','age','sex','bmin'])f[k].value=profile[k];for(const k of ['gsugar','gsalt','gcaf','halal','boycott'])f[k].checked=!!profile[k];noteMe()}
+function noteMe(){const L=limits(profile);const src=profile.age==='adult'?(profile.sex==='male'?'srcMen':profile.sex==='female'?'srcWomen':'srcWho'):'srcKids';$('#limitNote').innerHTML=t('limit',{s:L.sugar,t:Math.round(L.sugar/4),src:tPlain(src)})}
+function drawQR(){try{const url=location.href.split('#')[0];const q=qrcode(0,'M');q.addData(url);q.make();$('#qr').innerHTML=q.createSvgTag({cellSize:6,margin:2,scalable:true});$('#qrUrl').textContent=url}catch(e){$('#qr').style.display='none'}}
+let deferredInstall=null;
+const standalone=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+function installInfo(){const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);$('#installNote').innerHTML=standalone()?t('installDone'):ios?t('installIos'):deferredInstall?t('installAndroidBtn'):t('installAndroid')}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;$('#installBtn').style.display='block';installInfo()});
+
+/* ===== owner (English only) ===== */
+function setOpen(o){aiOn=!!o;$('#paused').classList.toggle('on',!o);$('#keywarn').style.display='none'}
+async function loadStatus(){try{const r=await fetch('/api/status',{cache:'no-store'});const j=await r.json();setOpen(j.open);aiOn=j.open&&j.ai;webOn=!!j.web;listInfo(j.listDate)}catch(e){listInfo()}}
+const pinVal=()=>$('#pin').value.trim()||ownerPin;
+async function owner(open){
+  const pin=pinVal();if(!pin){$('#ownerStatus').textContent='Enter your owner PIN.';return}
+  $('#ownerStatus').innerHTML='<span class="spin"></span>Saving…';
+  try{const r=await post('/api/admin',{pin,open});const j=await r.json().catch(()=>({}));
+    if(!r.ok){$('#ownerStatus').textContent=j.error||'Could not change it.';return}
+    ownerPin=pin;setOpen(j.open);$('#ownerStatus').textContent=j.open?'The app is ON for everyone.':'The app is PAUSED for everyone.'}
+  catch(e){$('#ownerStatus').textContent='No connection. Try again.'}
+}
+function listInfo(date){const d=date||window.SC_LIST_DATE;if(!d)return;const days=Math.floor((Date.now()-new Date(d+'T00:00:00').getTime())/864e5);$('#listAge').textContent=`Last updated ${d} (${days} day${days===1?'':'s'} ago). Refresh every 2 months.`;$('#listStale').style.display=days>=60?'block':'none'}
+async function copyList(){const L={updated:window.SC_LIST_DATE,sources:window.SC_SOURCES,entries:window.SC_BOYCOTT};const tx=JSON.stringify(L,null,1);
+  try{await navigator.clipboard.writeText(tx);$('#listStatus').textContent='Copied '+L.entries.length+' entries. Paste it into DeepSeek with your refresh prompt.'}
+  catch(e){$('#listIn').value=tx;$('#listIn').select();$('#listStatus').textContent='Couldn’t copy automatically. The list is in the box: select all and copy.'}}
+async function sendList(reset){
+  const pin=pinVal();if(!pin){$('#listStatus').textContent='Enter your owner PIN above first.';return}
+  let list=null;
+  if(!reset){const raw=$('#listIn').value.trim();if(!raw){$('#listStatus').textContent='Paste the updated list first.';return}
+    try{const a=raw.indexOf('{'),b=raw.lastIndexOf('}');list=JSON.parse(raw.slice(a,b+1))}catch(e){$('#listStatus').textContent='That isn’t valid list data. Ask DeepSeek to return only the JSON.';return}}
+  $('#listStatus').innerHTML='<span class="spin"></span>Saving…';
+  try{const r=await post('/api/admin/list',reset?{pin,reset:true}:{pin,list});const j=await r.json().catch(()=>({}));
+    if(!r.ok){$('#listStatus').textContent=j.error||'Not saved.';return}
+    $('#listIn').value='';$('#listStatus').textContent=reset?'Back to the built-in list. Reloading…':`Saved ${j.count} entries (dated ${j.updated}). Reloading…`;setTimeout(()=>location.reload(),1200)}
+  catch(e){$('#listStatus').textContent='No connection. Try again.'}
+}
+async function loadStats(resolveId){
+  const pin=pinVal();if(!pin){$('#statsOut').innerHTML='<p class="status">Enter your owner PIN above first.</p>';return}
+  $('#statsOut').innerHTML='<p class="status"><span class="spin"></span>Loading…</p>';
+  try{const r=await post('/api/admin/stats',resolveId?{pin,resolve:resolveId}:{pin});const j=await r.json().catch(()=>({}));
+    if(!r.ok){$('#statsOut').innerHTML=`<p class="status err">${esc(j.error||'Couldn’t load stats.')}</p>`;return}
+    ownerPin=pin;renderStats(j)}
+  catch(e){$('#statsOut').innerHTML='<p class="status err">No connection. Try again.</p>'}
+}
+function renderStats(j){
+  const pct=(a,b)=>Math.min(100,Math.round(a/b*100));const max=Math.max(1,...j.last7.map(d=>d.scans));
+  const dname=d=>new Date(d+'T12:00:00').toLocaleDateString('en',{weekday:'short'});
+  $('#statsOut').innerHTML=`<div class="gate"><b>Phase 0 gate</b>
+    <div class="row3"><span>Users</span><div class="bar"><i style="width:${pct(j.users,10)}%;background:var(--g)"></i></div><span>${j.users}/10</span></div>
+    <div class="row3"><span>Came back</span><div class="bar"><i style="width:${pct(j.returning,3)}%;background:var(--g)"></i></div><span>${j.returning}/3</span></div>
+    <p class="mini" style="margin:8px 0 0">${j.users>=10&&j.returning>=3?'Gate met. Phase 1 can start.':'Gate not met yet. Keep sharing the QR code.'}</p></div>
+   <div class="stats" style="margin-top:12px"><div class="stat"><b>${j.users}</b><span>Users, all time</span></div><div class="stat"><b>${j.returning}</b><span>Came back another day</span></div><div class="stat"><b>${j.scans7}</b><span>Scans, last 7 days</span></div></div>
+   <h3 style="font-size:15px;margin:16px 0 4px">Last 7 days</h3>${j.last7.map(d=>`<div class="dayrow"><span>${esc(dname(d.date))}</span><div class="bar"><i style="width:${Math.max(d.scans?4:0,d.scans/max*100)}%;background:var(--brand)"></i></div><span>${d.scans} · ${d.users} ppl</span></div>`).join('')}
+   <p class="mini" style="margin:6px 0 0">AI checks today: ${j.aiUsedToday} of ${j.cap}. Products saved: ${j.products??0} (${j.verified??0} checked by you).</p>
+   <h3 style="font-size:15px;margin:16px 0 4px">Most scanned</h3>${j.top.length?`<ol style="margin:0;padding-inline-start:20px;font-size:14px">${j.top.map(x=>`<li>${esc(x.name)} <span class="mini">(${x.count})</span></li>`).join('')}</ol>`:'<p class="mini">No scans yet.</p>'}
+   <h3 style="font-size:15px;margin:16px 0 4px">Wrong-result reports (${j.flagCount})</h3>${j.flags.length?j.flags.map(f=>`<div class="flagitem"><b>${esc(f.name||'Unknown')}</b>${f.brand?` <span class="mini">${esc(f.brand)}</span>`:''}<div>${esc(f.reasonText)}${f.note?': “'+esc(f.note)+'”':''}</div><div class="mini">Showed ${esc(f.score)}${f.halal?' · halal '+esc(f.halal):''}${f.boycott?' · boycott '+esc(f.boycott):''} · ${esc(f.source)}${f.barcode?' · '+esc(f.barcode):''} · ${esc(f.at)} UTC</div><div class="acts" style="margin-top:8px">${f.key?`<button class="btn" data-fix="${esc(f.key)}" type="button" style="min-height:40px">Fix product</button>`:''}<button class="btn ghost" data-resolve="${esc(f.id)}" type="button" style="min-height:40px">Dismiss</button></div></div>`).join(''):'<p class="mini">No reports. Good sign, or nobody has tested yet.</p>'}`;
+}
+/* product editor */
+async function openEditor(params){
+  $('#editStatus').innerHTML='<span class="spin"></span>Opening…';
+  const res=await dbGet(params);
+  const p=res?res.product:{name:params.q||'',per100:{}};const key=res?res.key:'';
+  const bc=params.barcode||(res&&res.product.barcode)||'';
+  $('#editStatus').textContent=res?'':'Not in the database yet. Fill it in to add it.';
+  const v=x=>esc(x??'');const n=p.per100||{};
+  openSheet(`<div class="owner"><h2 id="sheetTitle">Edit product</h2><p class="mini" style="margin:0 0 10px">Saved as "Checked by Snack Check". Everyone gets your version.</p>
+   <form class="grid" id="edForm">
+    <label class="full">Name<input name="name" value="${v(p.name)}" required></label>
+    <label>Brand<input name="brand" value="${v(p.brand)}"></label>
+    <label>Owner company<input name="parentCompany" value="${v(p.parentCompany)}"></label>
+    <label>Barcode<input name="barcode" value="${v(bc)}" inputmode="numeric"></label>
+    <label>Type<select name="drink"><option value="0"${p.isDrink?'':' selected'}>Food</option><option value="1"${p.isDrink?' selected':''}>Drink</option></select></label>
+    <label>Portion shown (g or ml)<input name="serving" value="${v(p.serving)}" inputmode="decimal"></label>
+    <label>That portion is<select name="ptype"><option value="pack"${p.portionType==='serving'?'':' selected'}>The whole pack</option><option value="serving"${p.portionType==='serving'?' selected':''}>One serving</option></select></label>
+    <label>Energy kcal / 100<input name="kcal" value="${v(n.kcal)}" inputmode="decimal"></label>
+    <label>Sugar g / 100<input name="sugar" value="${v(n.sugar)}" inputmode="decimal"></label>
+    <label>Fat g / 100<input name="fat" value="${v(n.fat)}" inputmode="decimal"></label>
+    <label>Sat. fat g / 100<input name="sat" value="${v(n.sat)}" inputmode="decimal"></label>
+    <label>Salt g / 100<input name="salt" value="${v(n.salt)}" inputmode="decimal"></label>
+    <label>Fibre g / 100<input name="fibre" value="${v(n.fibre)}" inputmode="decimal"></label>
+    <label>Protein g / 100<input name="protein" value="${v(n.protein)}" inputmode="decimal"></label>
+    <label class="full">Ingredients<textarea name="ingredients" class="ta" rows="3">${v(p.ingredients)}</textarea></label>
+    <label>Halal certified by<input name="certBy" value="${v(p.certified&&p.certified.by)}" placeholder="e.g. JAKIM"></label>
+    <label>Certificate link (https)<input name="certUrl" value="${v(p.certified&&p.certified.url)}" placeholder="https://…"></label>
+    <input type="hidden" name="key" value="${v(key)}">
+    <button class="btn full" type="submit">Save as checked</button></form><p class="status" id="edStatus"></p></div>`);
+}
+async function saveEditor(f){
+  const pin=pinVal();if(!pin){$('#edStatus').textContent='Enter your owner PIN in Me first.';return}
+  const product={name:f.name.value.trim(),brand:f.brand.value.trim(),parentCompany:f.parentCompany.value.trim(),isDrink:f.drink.value==='1',serving:num(f.serving.value),portionType:f.ptype.value,
+    per100:{kcal:num(f.kcal.value),sugar:num(f.sugar.value),fat:num(f.fat.value),sat:num(f.sat.value),salt:num(f.salt.value),fibre:num(f.fibre.value),protein:num(f.protein.value)},
+    ingredients:f.ingredients.value.trim().toLowerCase()};
+  const certBy=f.certBy.value.trim(),certUrl=f.certUrl.value.trim();
+  $('#edStatus').innerHTML='<span class="spin"></span>Saving…';
+  try{const r=await post('/api/admin/product',{pin,key:f.key.value,barcode:f.barcode.value.trim(),product,certified:certBy?{by:certBy,url:certUrl}:null});const j=await r.json().catch(()=>({}));
+    if(!r.ok){$('#edStatus').textContent=j.error||'Not saved.';return}
+    ownerPin=pin;$('#edStatus').textContent='Saved. Everyone now sees your checked version.'}
+  catch(e){$('#edStatus').textContent='No connection. Try again.'}
+}
+
+/* ===== events ===== */
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x===b));for(const v of ['scan','week','me'])$('#v-'+v).hidden=v!==b.dataset.v;if(b.dataset.v==='week')week();window.scrollTo(0,0)}));
+$('#scanBtn').addEventListener('click',openScanner);
+$('#scanClose').addEventListener('click',closeScanner);
+$('#bcPhoto').addEventListener('change',e=>barcodeFromPhoto(e.target.files&&e.target.files[0]));
+$('#photo').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;imgOrig=f;imgBlob=await shrink(f);const p=$('#prev');p.src=URL.createObjectURL(imgBlob);p.style.display='block';check()});
+$('#findForm').addEventListener('submit',e=>{e.preventDefault();imgBlob=null;imgOrig=null;$('#prev').style.display='none';check()});
+$('#manForm').addEventListener('submit',e=>{e.preventDefault();const f=e.target;render({name:f.name.value.trim()||tPlain('mySnack'),brand:f.brand.value.trim(),parentCompany:'',isDrink:f.drink.value==='1',...portionOf(num(f.serving.value),null),per100:{kcal:num(f.kcal.value),sugar:num(f.sugar.value),fat:num(f.fat.value),sat:num(f.sat.value),salt:num(f.salt.value),fibre:num(f.fibre.value),protein:num(f.protein.value)},ingredients:f.ingredients.value.toLowerCase(),additives:[],caffeine:null,halalLogoSeen:null,halalLabel:null,source:'manual',plain:'',swap:null})});
+$('#result').addEventListener('click',async e=>{
+  if(e.target.closest('[data-reset]')){$('#result').innerHTML='';imgBlob=null;imgOrig=null;$('#photo').value='';$('#prev').style.display='none';$('#q').value='';say('');window.scrollTo({top:0,behavior:'smooth'});return}
+  if(e.target.closest('[data-toggle100]')&&last){show100=!show100;render(last.pr);return}
+  if(e.target.closest('[data-flag]')&&last){flagSheet();return}
+  const sh=e.target.closest('[data-shop]');
+  if(sh&&last&&last.pr.swap){const s=shopsFor()[+sh.dataset.shop];if(!s)return;const nm=last.pr.swap.name;try{await navigator.clipboard.writeText(nm)}catch(x){}window.open(s.url,'_blank','noopener');const m=$('#wtbMsg');if(m)m.innerHTML=t('copied',{n:nm});return}
+  const s=e.target.closest('[data-sheet]');
+  if(s&&last){if(s.dataset.sheet==='boycott')boycottSheet();else if(s.dataset.sheet==='halal')halalSheet();else if(last.r)healthSheet();return}
+  const b=e.target.closest('[data-pick]');if(!b||!last||!last.r)return;
+  hist.unshift({t:Date.now(),name:last.pr.name,s:last.r.s,band:last.r.band,bought:b.dataset.pick==='1'});hist=hist.slice(0,400);store.set('sc_history',hist);
+  b.parentElement.innerHTML=`<p style="margin:0;font-weight:500">${b.dataset.pick==='1'?(last.r.band===0?t('logNice'):t('logSwap')):t('logBack')}</p>`;
+});
+$('#sheetBody').addEventListener('click',e=>{if(e.target.closest('#liveBtn'))liveCheck();if(e.target.closest('#flagSend'))sendFlag()});
+$('#sheetBody').addEventListener('submit',e=>{if(e.target.id==='edForm'){e.preventDefault();saveEditor(e.target)}});
+$('#sheetClose').addEventListener('click',closeSheet);$('#sheetBg').addEventListener('click',closeSheet);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSheet();closeScanner()}});
+$('#clear').addEventListener('click',()=>{hist=[];store.set('sc_history',hist);week()});
+$('#shareWeek').addEventListener('click',shareWeek);
+$('#meForm').addEventListener('change',()=>{const f=$('#meForm');const oldLang=profile.lang;profile={lang:f.lang.value,country:f.country.value,age:f.age.value,sex:f.sex.value,gsugar:f.gsugar.checked,gsalt:f.gsalt.checked,gcaf:f.gcaf.checked,halal:f.halal.checked,boycott:f.boycott.checked,bmin:f.bmin.value};store.set('sc_profile',profile);if(profile.lang!==oldLang){applyLang();installInfo()}noteMe();if(last){const pr=last.pr;if(profile.lang!==oldLang&&pr.key){dbGet({key:pr.key}).then(res=>{if(res){const np=fromDb(res);render(np);enrich(np)}})}else render(pr)}});
+$('#installBtn').addEventListener('click',async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice.catch(()=>{});deferredInstall=null;$('#installBtn').style.display='none';installInfo()});
+$('#resumeBtn').addEventListener('click',()=>owner(true));$('#pauseBtn').addEventListener('click',()=>owner(false));
+$('#pausedOwner').addEventListener('click',()=>{$('#paused').classList.remove('on');document.querySelector('.tab[data-v="me"]').click()});
+$('#copyList').addEventListener('click',copyList);$('#saveList').addEventListener('click',()=>sendList(false));$('#resetList').addEventListener('click',()=>sendList(true));
+$('#statsBtn').addEventListener('click',()=>loadStats());
+$('#statsOut').addEventListener('click',e=>{const b=e.target.closest('[data-resolve]');if(b){loadStats(b.dataset.resolve);return}const fx=e.target.closest('[data-fix]');if(fx)openEditor({key:fx.dataset.fix})});
+$('#editFind').addEventListener('click',()=>{const q=$('#editQ').value.trim();if(!q){$('#editStatus').textContent='Type a barcode or product name.';return}openEditor(/^\d{8,14}$/.test(q)?{barcode:q}:{q})});
+
+applyLang();loadMe();drawQR();installInfo();loadStatus();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadStatus()});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
