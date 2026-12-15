@@ -52,7 +52,7 @@ Vercel finds `app.py` and runs it automatically. No build settings needed.
    - `DEEPSEEK_API_KEY` = your DeepSeek key
    - `ADMIN_PIN` = your own 6+ digit PIN (not the example one)
    - `DAILY_CAP` = 150
-3. **Storage → Create Database → Upstash (Redis)**, free plan, and **connect it to this project**. It adds `KV_REST_API_URL` and `KV_REST_API_TOKEN` by itself. This keeps your pause switch, stats, saved products and boycott list. Without it the app still works, but those reset every few minutes.
+3. **Storage → Create Database → Redis** (or Upstash), free plan, and **connect it to this project**. It adds `REDIS_URL` (or the `KV_REST_API_*` keys) by itself. This keeps your pause switch, stats, saved products and boycott list. Without it the app still works, but those reset every few minutes.
 4. **Deployments → ⋯ → Redeploy** so the new settings load.
 5. Open `https://<your-project>.vercel.app/api/status`. Check `"ai": true` and `"storage": "redis"`.
 

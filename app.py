@@ -64,15 +64,32 @@ BUILT_SOURCE_KEYS = set(re.findall(r"^\s{2}([A-Za-z0-9_]+):\s*\{", _src_block, r
 # or UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN), otherwise /tmp (works, but resets often).
 KV_URL = (os.environ.get("KV_REST_API_URL") or os.environ.get("UPSTASH_REDIS_REST_URL") or "").rstrip("/")
 KV_TOKEN = os.environ.get("KV_REST_API_TOKEN") or os.environ.get("UPSTASH_REDIS_REST_TOKEN") or ""
+REDIS_URL = os.environ.get("REDIS_URL") or os.environ.get("KV_URL") or ""
 ON_VERCEL = bool(os.environ.get("VERCEL"))
+_redis = None
+
+
+def rds():
+    """Redis Cloud / any redis:// URL (Vercel's Redis integration sets REDIS_URL)."""
+    global _redis
+    if _redis is None:
+        import redis
+        _redis = redis.Redis.from_url(REDIS_URL, socket_timeout=8, socket_connect_timeout=8, decode_responses=True)
+    return _redis
 STORE_DIR = "/tmp/snackcheck" if ON_VERCEL else os.path.join(BASE, "storage")
 
 
 def store_mode():
-    return "redis" if KV_URL and KV_TOKEN else ("temporary" if ON_VERCEL else "file")
+    return "redis" if (KV_URL and KV_TOKEN) or REDIS_URL else ("temporary" if ON_VERCEL else "file")
 
 
 def store_get(name, default):
+    if REDIS_URL and not (KV_URL and KV_TOKEN):
+        try:
+            val = rds().get("snackcheck:" + name)
+            return json.loads(val) if val else default
+        except Exception:
+            return default
     if KV_URL and KV_TOKEN:
         try:
             r = requests.post(KV_URL, json=["GET", "snackcheck:" + name],
@@ -89,6 +106,9 @@ def store_get(name, default):
 
 
 def store_set(name, value):
+    if REDIS_URL and not (KV_URL and KV_TOKEN):
+        rds().set("snackcheck:" + name, json.dumps(value))
+        return
     if KV_URL and KV_TOKEN:
         requests.post(KV_URL, json=["SET", "snackcheck:" + name, json.dumps(value)],
                       headers={"Authorization": "Bearer " + KV_TOKEN}, timeout=8).raise_for_status()
