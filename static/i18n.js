@@ -503,3 +503,40 @@ Object.assign(window.SC_I18N.ms, {
   good_whole: ["Gula semula jadi dalam buah-buahan datang bersama serat dan vitamin.", "Makanan asli: gula semula jadinya tidak dikira seperti gula tambahan."],
   wholeChip: "Makanan asli"
 });
+/* v4: clearer boycott levels, boycotts that ended, new barcodes, settings nudge, bad picks */
+Object.assign(window.SC_I18N.en, {
+  b_listed: "Boycott: official", b_linked: "Boycott: campaign", b_viral: "Boycott: grassroots",
+  b_listedOff: "Official list (off)", b_linkedOff: "Campaign (off)", b_viralOff: "Grassroots (off)",
+  b_ended: "Boycott ended", lv0: "Boycott ended", lv1: "Grassroots boycott lists (not official BDS)",
+  b_local: "Arab brand", localT: "Arab brand",
+  bmin1: "Everything, including grassroots lists",
+  unknownD: "We couldn't tell the brand. Snap the pack so we can check it.",
+  nudgeT: "Get results made for you", nudgeD: "For more accurate results, customise your settings: age, country, allergies and goals. Takes 20 seconds.", nudgeGo: "Customise", nudgeNo: "Not now",
+  newCodeT: "New product! Help Snack Check learn it", newCodeD: "This barcode isn't in any database yet. Snap the pack once and the AI will check it.", newCodeSnap: "📷 Snap the pack", newCodeType: "Type the name",
+  newCodeWhy: "We'll save it to this barcode, so next time anyone scans it, the result is instant.", newCodeTypeHint: "Type the snack's name above and tap Check.",
+  st_bad: "Bad picks bought"
+});
+Object.assign(window.SC_I18N.ar, {
+  b_listed: "مقاطعة: رسمية", b_linked: "مقاطعة: حملة", b_viral: "مقاطعة: شعبية",
+  b_listedOff: "قائمة رسمية (غير محتسبة)", b_linkedOff: "حملة (غير محتسبة)", b_viralOff: "شعبية (غير محتسبة)",
+  b_ended: "انتهت المقاطعة", lv0: "انتهت المقاطعة", lv1: "قوائم مقاطعة شعبية (ليست من BDS الرسمية)",
+  b_local: "علامة عربية", localT: "علامة عربية",
+  bmin1: "الكل، بما فيها القوائم الشعبية",
+  unknownD: "لم نتمكن من معرفة العلامة التجارية. صوّر العبوة لنتحقق منها.",
+  nudgeT: "نتائج مصممة لك", nudgeD: "لنتائج أدق، خصّص إعداداتك: العمر والدولة والحساسية والأهداف. تأخذ 20 ثانية.", nudgeGo: "خصّص", nudgeNo: "ليس الآن",
+  newCodeT: "منتج جديد! ساعد Snack Check على التعرف عليه", newCodeD: "هذا الباركود غير موجود في أي قاعدة بيانات بعد. صوّر العبوة مرة واحدة وسيفحصها الذكاء الاصطناعي.", newCodeSnap: "📷 صوّر العبوة", newCodeType: "اكتب الاسم",
+  newCodeWhy: "سنحفظه على هذا الباركود، فتظهر النتيجة فوراً لأي شخص يمسحه لاحقاً.", newCodeTypeHint: "اكتب اسم الوجبة في الأعلى واضغط افحص.",
+  st_bad: "اختيارات سيئة اشتريتها"
+});
+Object.assign(window.SC_I18N.ms, {
+  b_listed: "Boikot: rasmi", b_linked: "Boikot: kempen", b_viral: "Boikot: akar umbi",
+  b_listedOff: "Senarai rasmi (tidak dikira)", b_linkedOff: "Kempen (tidak dikira)", b_viralOff: "Akar umbi (tidak dikira)",
+  b_ended: "Boikot tamat", lv0: "Boikot tamat", lv1: "Senarai boikot akar umbi (bukan BDS rasmi)",
+  b_local: "Jenama Arab", localT: "Jenama Arab",
+  bmin1: "Semua, termasuk senarai akar umbi",
+  unknownD: "Kami tidak dapat mengenal pasti jenamanya. Ambil gambar pek supaya kami boleh menyemaknya.",
+  nudgeT: "Dapatkan keputusan untuk anda", nudgeD: "Untuk keputusan lebih tepat, sesuaikan tetapan anda: umur, negara, alahan dan matlamat. Ambil masa 20 saat.", nudgeGo: "Sesuaikan", nudgeNo: "Bukan sekarang",
+  newCodeT: "Produk baharu! Bantu Snack Check mengenalinya", newCodeD: "Kod bar ini belum ada dalam mana-mana pangkalan data. Ambil gambar pek sekali dan AI akan menyemaknya.", newCodeSnap: "📷 Ambil gambar pek", newCodeType: "Taip nama",
+  newCodeWhy: "Kami akan simpan pada kod bar ini, jadi lain kali sesiapa mengimbasnya, keputusan keluar serta-merta.", newCodeTypeHint: "Taip nama snek di atas dan tekan Semak.",
+  st_bad: "Pilihan buruk dibeli"
+});

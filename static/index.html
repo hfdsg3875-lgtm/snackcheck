@@ -179,7 +179,9 @@ details.manual[open] summary::after{content:"−"}
 .scanbar{padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:flex;gap:10px;align-items:center;color:#fff;background:#000}
 .scanbar p{flex:1;margin:0;font-size:14px}
 /* week + me */
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.nudge{background:linear-gradient(140deg,#ecfdf5,#d1fae5);border:1px solid #a7f3d0;border-radius:18px;padding:14px 16px;margin-bottom:12px;color:#064e3b}.nudge p{margin:4px 0 10px;font-size:15px}
+@media (prefers-color-scheme:dark){.nudge{background:#052e22;border-color:#065f46;color:#d1fae5}}
 .stat{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:14px;box-shadow:var(--sh1)}
 .stat b{display:block;font-size:clamp(26px,7vw,34px);font-weight:800;line-height:1}
 .stat span{font-size:13px;color:var(--mute)}
@@ -400,11 +402,13 @@ const ownerHdr=()=>ownerTok?{'X-Owner-Token':ownerTok}:{};
 const post=(url,body)=>fetch(url,{method:'POST',headers:Object.assign({'content-type':'application/json'},ownerHdr()),body:JSON.stringify(body)});
 
 const navLang=(navigator.language||'en').slice(0,2);
-let profile=Object.assign({lang:['ar','ms'].includes(navLang)?navLang:'en',country:'om',age:'teen',sex:'',gsugar:true,gsalt:false,gcaf:true,halal:true,boycott:true,bmin:'2'},store.get('sc_profile',{}));
+let profile=Object.assign({lang:['ar','ms'].includes(navLang)?navLang:'en',country:'om',age:'teen',sex:'',gsugar:true,gsalt:false,gcaf:true,halal:true,boycott:true,bmin:'1'},store.get('sc_profile',{}));
+let custom=store.get('sc_custom',null);if(custom===null){custom=!!store.get('sc_profile',null);store.set('sc_custom',custom)}   // did they ever set up the app themselves?
+if(!profile.bminV2){profile.bmin='1';profile.bminV2=true;store.set('sc_profile',profile)}   // v4: count every list by default (each result still says which kind of list)
 if(!Array.isArray(profile.conds))profile.conds=['gsugar','gsalt','gcaf'].filter(k=>profile[k]);
 const syncGoals=()=>{for(const k of ['gsugar','gsalt','gcaf'])profile[k]=profile.conds.includes(k)};syncGoals();
 let hist=store.get('sc_history',[]);
-let imgOrig=null,show100=false,aiOn=true,aiAvail=true,appOpen=true,webOn=false,imgBlob=null,busy=false,last=null,scanner=null;
+let pendingCode='',imgOrig=null,show100=false,aiOn=true,aiAvail=true,appOpen=true,webOn=false,imgBlob=null,busy=false,last=null,scanner=null;
 const DEV=(()=>{let d=store.get('sc_dev','');if(!/^[a-f0-9]{16,32}$/.test(d)){try{d=[...crypto.getRandomValues(new Uint8Array(12))].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){d=(Date.now().toString(16)+Math.random().toString(16).slice(2)).replace(/[^a-f0-9]/g,'').slice(0,24).padEnd(16,'0')}store.set('sc_dev',d)}return d})();
 
 /* ===== language ===== */
@@ -549,14 +553,18 @@ function halal(pr){
 function boycottHits(text){return window.SC_BOYCOTT.filter(e=>e.terms.some(term=>has(text,term)))}
 function boycott(pr){
   const hay=[pr.brand,pr.parentCompany,pr.name].filter(Boolean).join(' | ');
-  const min=+profile.bmin||2;const hits=boycottHits(hay);
-  const lvl=hits.filter(e=>e.level>=min).reduce((m,e)=>Math.max(m,e.level),0);
-  let tx,l;
-  let local=null;
-  if(lvl===3){tx=t('b_listed');l=2}else if(lvl===2){tx=t('b_linked');l=1}else if(lvl===1){tx=t('b_viral');l=1}
-  else if(!hits.length&&(local=(window.SC_LOCAL||[]).find(e=>e.terms.some(term=>has(hay,term))))){tx=t('b_local');l=0}
-  else if(!hits.length&&!pr.brand&&!pr.parentCompany){tx=t('b_unknown');l=-1}else{tx=t('b_none');l=0}
-  return{t:tx,l,hits,local};
+  const min=+profile.bmin||1;const all=boycottHits(hay);
+  const live=all.filter(e=>!e.ended),ended=all.filter(e=>e.ended);
+  const top=live.reduce((m,e)=>Math.max(m,e.level),0);
+  const lvl=live.filter(e=>e.level>=min).reduce((m,e)=>Math.max(m,e.level),0);
+  const name={3:'b_listed',2:'b_linked',1:'b_viral'};
+  let tx,l,local=null;
+  if(lvl){tx=t(name[lvl]);l=lvl===3?2:1}
+  else if(top){tx=t(name[top]+'Off');l=-1}            // on a list, but your settings don't count that kind of list
+  else if(ended.length){tx=t('b_ended');l=0}
+  else if((local=(window.SC_LOCAL||[]).find(e=>e.terms.some(term=>has(hay,term))))){tx=t('b_local');l=0}
+  else if(!pr.brand&&!pr.parentCompany){tx=t('b_unknown');l=-1}else{tx=t('b_none');l=0}
+  return{t:tx,l,hits:all,local};
 }
 
 /* ===== not food: danger alerts ===== */
@@ -586,17 +594,22 @@ function renderDanger(pr){
 
 /* ===== where to buy (Oman: Talabat, Lulu) ===== */
 const SHOPS={om:[{name:'Talabat',url:'https://www.talabat.com/oman/groceries'},{name:'Lulu',url:'https://gcc.luluhypermarket.com/en-om/grocery/'}]};
-function shopsFor(){const min=+profile.bmin||2;return (SHOPS[profile.country]||[]).filter(s=>!boycottHits(s.name).some(e=>e.level>=min))}
+function shopsFor(){const min=+profile.bmin||1;return (SHOPS[profile.country]||[]).filter(s=>!boycottHits(s.name).some(e=>!e.ended&&e.level>=min))}
 
 /* ===== render ===== */
 function ring(s,band){const C=2*Math.PI*48,f=Math.max(C*s/100,6);return `<svg class="ring" viewBox="0 0 120 120" role="img" aria-label="${s}%"><circle cx="60" cy="60" r="48" fill="none" stroke="var(--card)" stroke-width="13"/><circle cx="60" cy="60" r="48" fill="none" stroke="${COL[band]}" stroke-width="13" stroke-linecap="round" stroke-dasharray="${f} ${C}" transform="rotate(-90 60 60)"/><text x="60" y="70" text-anchor="middle" direction="ltr">${s}%</text></svg>`}
 const dot=l=>l<0?'var(--gr)':COL[l];
 function stk(key,name,r){return `<button class="stk" type="button" data-sheet="${key}"><i style="background:${dot(r.l)}"></i><b>${r.t}</b><span>${name}</span></button>`}
 const sent=new WeakSet();
-function track(pr){if(sent.has(pr))return;sent.add(pr);post('/api/event',{device:DEV,name:pr.name}).catch(()=>{})}
+function track(pr){if(sent.has(pr))return;sent.add(pr);store.set('sc_scans',store.get('sc_scans',0)+1);post('/api/event',{device:DEV,name:pr.name}).catch(()=>{})}
 function footer(){return `<button class="btn ghost" data-reset type="button" style="width:100%;margin-top:10px">${t('another')}</button><button class="flagbtn" data-flag type="button">${t('wrong')}</button>`}
 
-function render(pr){
+function render(pr){render0(pr);addNudge()}
+function addNudge(){
+  if(custom||store.get('sc_nudgeOff',false)||store.get('sc_scans',0)<3||!$('#result').firstElementChild)return;
+  $('#result').insertAdjacentHTML('afterbegin',`<div class="nudge" role="note"><b>${t('nudgeT')}</b><p>${t('nudgeD')}</p><div class="acts"><button class="btn" data-nudge="go" type="button">${t('nudgeGo')}</button><button class="btn ghost" data-nudge="no" type="button">${t('nudgeNo')}</button></div></div>`);
+}
+function render0(pr){
   last={pr};track(pr);
   const H=profile.halal?halal(pr):null,B=profile.boycott?boycott(pr):null;last.H=H;last.B=B;
   const stickRow=r=>`<div class="stickers">${stk('health',t('health'),r)}${H?stk('halal',t('halal'),H):'<span></span>'}${B?stk('boycott',t('boycott'),B):'<span></span>'}</div>`;
@@ -641,8 +654,8 @@ function openSheet(html){$('#sheetBody').innerHTML=html;$('#sheet').classList.ad
 function closeSheet(){$('#sheet').classList.remove('on');$('#sheetBg').classList.remove('on')}
 function srcLink(key,detail){const s=window.SC_SOURCES[key];if(!s)return '';return `<a class="src" href="${esc(safeUrl(s.url))}" target="_blank" rel="noopener" dir="ltr" style="text-align:left"><b>${esc(s.name)}</b>${esc(detail)}<br><small>${esc(s.date)} · ↗</small></a>`}
 function boycottSheet(){
-  const B=last.B,min=+profile.bmin||2;const LV={3:['lv3','var(--r)'],2:['lv2','var(--a)'],1:['lv1','var(--gr)']};
-  const hits=B.hits.map(e=>`<div class="hit"><h3><i style="background:${LV[e.level][1]}"></i>${esc(e.name)}</h3><p class="mini" style="margin:4px 0 0">${t(LV[e.level][0])}${e.level<min?t('notCounted'):''}</p><p style="margin:8px 0 0;font-size:15px" dir="ltr">${esc(e.why)}</p>${e.sources.map(([k,dt])=>srcLink(k,dt)).join('')}${e.note?`<p class="mini" style="margin:10px 0 0" dir="ltr">${esc(e.note)}</p>`:''}</div>`).join('');
+  const B=last.B,min=+profile.bmin||1;const LV={3:['lv3','var(--r)'],2:['lv2','var(--a)'],1:['lv1','var(--a)'],0:['lv0','var(--g)']};
+  const hits=B.hits.map(e=>`<div class="hit"><h3><i style="background:${LV[e.level][1]}"></i>${esc(e.name)}</h3><p class="mini" style="margin:4px 0 0">${t(LV[e.level][0])}${!e.ended&&e.level<min?t('notCounted'):''}</p><p style="margin:8px 0 0;font-size:15px" dir="ltr">${esc(e.why)}</p>${e.sources.map(([k,dt])=>srcLink(k,dt)).join('')}${e.note?`<p class="mini" style="margin:10px 0 0" dir="ltr">${esc(e.note)}</p>`:''}</div>`).join('');
   openSheet(`<h2 id="sheetTitle">${t('boyT')}</h2><p class="mini" style="margin:0">${t('brandOwner',{b:last.pr.brand||tPlain('unknownW'),o:last.pr.parentCompany||tPlain('unknownW')})}</p>
    ${hits||(B.local?`<div class="hit"><h3><i style="background:var(--g)"></i>${t('localT')}</h3><p style="margin:8px 0 0;font-size:15px">${t('localD',{b:last.pr.brand||last.pr.name,c:B.local.country[profile.lang]||B.local.country.en})}</p></div>`
      :B.l===-1?`<div class="hit"><h3><i style="background:var(--gr)"></i>${t('b_unknown')}</h3><p style="margin:8px 0 0;font-size:15px">${t('unknownD')}</p></div>`
@@ -829,7 +842,7 @@ function setBusy(b){busy=b;$('#go').disabled=b;$('#scanBtn').disabled=b}
 async function enrich(pr){if(!aiOn||(pr.plain&&pr.swap))return;try{const v=await aiExplain(pr);pr.plain=String(v.plain||'').slice(0,160);pr.swap=v.swap&&v.swap.name?{name:String(v.swap.name).slice(0,60),why:String(v.swap.why||'').slice(0,120)}:pr.swap;if(!pr.parentCompany&&v.parentCompany)pr.parentCompany=String(v.parentCompany).slice(0,80);if(last&&last.pr===pr)render(pr);dbSave(pr,[])}catch(e){}}
 async function showFromDb(res){const pr=fromDb(res);say('');render(pr);enrich(pr);return pr}
 async function byBarcode(code){
-  if(busy)return;setBusy(true);$('#result').innerHTML='';last=null;say(t('barcodeLook',{c:code}),false,true);
+  if(busy)return;setBusy(true);pendingCode='';$('#result').innerHTML='';last=null;say(t('barcodeLook',{c:code}),false,true);
   try{
     const own=await dbGet({barcode:code});
     if(own&&known(own.product)>=3){await showFromDb(own);return}
@@ -840,11 +853,19 @@ async function byBarcode(code){
     if(pr){say(t('barcodeNoNut'),true);render(pr);enrich(pr);return}
     const nf=await nonFoodBarcode(code);
     if(nf){say('');renderDanger(nf);return}
-    say(t('barcodeNone'),true);
+    pendingCode=code;   // the next snap or typed name gets saved under this barcode, so the next scan is instant
+    if(aiOn){const u=await getJ('/api/upc?code='+code,7000);
+      if(u&&u.name){$('#q').value=(u.brand&&!u.name.toLowerCase().includes(u.brand.toLowerCase())?u.brand+' ':'')+u.name;setBusy(false);return await check()}}
+    say('');renderNewCode(code);
   }finally{setBusy(false)}
 }
+function renderNewCode(code){
+  $('#result').innerHTML=`<article class="tag"><div class="nodata newcode"><b>${t('newCodeT')}</b><p style="margin:6px 0 4px">${t('newCodeD')}</p><p class="mini" dir="ltr" style="margin:0 0 14px">${esc(code)}</p>
+   <div class="acts"><button class="btn snap" data-newcode="snap" type="button">${t('newCodeSnap')}</button><button class="btn ghost" data-newcode="type" type="button">${t('newCodeType')}</button></div>
+   <p class="mini" style="margin:12px 0 0">${t('newCodeWhy')}</p></div></article>`;
+}
 async function check(){
-  if(busy)return;const text=$('#q').value.trim();
+  if(busy)return;const text=$('#q').value.trim();let pc=pendingCode;pendingCode='';
   if(!text&&!imgBlob){say(t('needInput'),true);return}
   setBusy(true);$('#result').innerHTML='';last=null;   // never leave the last product's result on screen
   try{
@@ -870,6 +891,7 @@ async function check(){
         if(sd){say('');renderDanger({name:db.name,brand:db.brand,barcode:code,hazard:sd});return}
         if(db&&known(db)>=3){say('');render(db);dbSave(db,[]);enrich(db);return}
         if(!db){const nf=await nonFoodBarcode(code);if(nf){say('');renderDanger(nf);return}}
+        pc=pc||code;   // a barcode in the photo that no database knows: save the AI's answer under it
       }
     }
     let cands=[];
@@ -888,6 +910,7 @@ async function check(){
       if(own&&known(own.product)>=3){await showFromDb(own);return}
       const db=await offBarcode(ai.barcode);if(db&&known(db)>=3)pr=merge(db,ai);
     }
+    if(pc&&!pr.barcode)pr.barcode=pc;   // teach the database this barcode
     say('');render(pr);dbSave(pr,text?[text]:[]);
   }catch(e){say(errText(e),true)}
   finally{setBusy(false)}
@@ -976,17 +999,17 @@ const dayKey=ts=>new Date(ts).toDateString();
 function monday(){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getTime()}
 function weekData(){
   const m=monday(),w=hist.filter(h=>h.t>=m);
-  const good=w.filter(h=>h.bought&&h.band===0).length,back=w.filter(h=>h.bought===false&&h.band>0).length;
+  const good=w.filter(h=>h.bought&&h.band===0).length,back=w.filter(h=>h.bought===false&&h.band>0).length,bad=w.filter(h=>h.bought&&h.band>0).length;
   const days=new Set(hist.map(h=>dayKey(h.t)));let streak=0;const d=new Date();while(days.has(d.toDateString())){streak++;d.setDate(d.getDate()-1)}
   const byDay={};for(const h of hist){(byDay[dayKey(h.t)]=byDay[dayKey(h.t)]||[]).push(h)}
   const swapped=Object.values(byDay).some(list=>{const sorted=[...list].sort((a,b)=>a.t-b.t);const firstBack=sorted.findIndex(h=>h.bought===false&&h.band>0);return firstBack>=0&&sorted.slice(firstBack+1).some(h=>h.bought&&h.band===0)});
   const badges=[['first',hist.length>=1],['reader',hist.length>=10],['good',good>=5],['will',back>=3],['roll',streak>=7],['swap',swapped]];
-  return{good,back,streak,badges};
+  return{good,back,bad,streak,badges};
 }
 const BADGE_ICON={first:'M12 20l6 6 12-12',reader:'M10 12h20M10 18h20M10 24h14',good:'M20 9l3 7 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z',will:'M14 26V14l6-5 6 5v12z',roll:'M20 9c5 6 6 10 1 17-2-4-6-5-6-9 0-3 3-5 5-8z',swap:'M11 16h17l-4-4M29 24H12l4 4'};
 function week(){
   const W=weekData();
-  $('#stats').innerHTML=`<div class="stat"><b style="color:var(--g)">${W.good}</b><span>${t('st_good')}</span></div><div class="stat"><b style="color:var(--a)">${W.back}</b><span>${t('st_back')}</span></div><div class="stat"><b>${W.streak}</b><span>${t('st_streak')}</span></div>`;
+  $('#stats').innerHTML=`<div class="stat"><b style="color:var(--g)">${W.good}</b><span>${t('st_good')}</span></div><div class="stat"><b style="color:var(--a)">${W.back}</b><span>${t('st_back')}</span></div><div class="stat"><b style="color:var(--r)">${W.bad}</b><span>${t('st_bad')}</span></div><div class="stat"><b>${W.streak}</b><span>${t('st_streak')}</span></div>`;
   $('#goal').innerHTML=`<b>${t('goalT')}</b><div class="mini">${W.good>=5?t('goalDone'):t('goalD',{n:W.good})}</div><div class="bar"><i style="width:${Math.min(100,W.good/5*100)}%;background:var(--g)"></i></div>`;
   $('#badges').innerHTML=W.badges.map(([k,on])=>`<div class="badge${on?'':' off'}"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="${on?'var(--g)':'var(--card)'}"/><path d="${BADGE_ICON[k]}" fill="none" stroke="${on?'#fff':'var(--gr)'}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><b>${t('b_'+k)}</b><span class="mini">${t('b_'+k+'D')}</span></div>`).join('');
   $('#hist').innerHTML=hist.length?hist.slice(0,50).map(h=>`<li><i style="background:${COL[h.band]}"></i><div>${esc(h.name)}<small>${new Date(h.t).toLocaleDateString(profile.lang==='ar'?'ar-OM':profile.lang==='ms'?'ms-MY':undefined,{weekday:'short',day:'numeric',month:'short'})} · ${t(h.bought?'histBought':h.bought===false?'histBack':'histChecked')}</small></div><b dir="ltr">${h.s}%</b></li>`).join(''):`<li style="display:block;padding:30px 0;text-align:center;color:var(--mute)">${t('histEmpty')}</li>`;
@@ -1013,7 +1036,7 @@ function condList(q){q=String(q||'').trim().toLowerCase();
     return `<h4>${t('g_'+g)}</h4>`+items.map(c=>`<label class="chk"><input type="checkbox" data-cond="${esc(c.id)}"${profile.conds.includes(c.id)?' checked':''}> <span>${esc(condName(c))}</span></label>`).join('')}).join('');
   $('#condList').innerHTML=html||`<p class="mini">${t('condNoHit')}</p>`}
 function condSheet(){openSheet(`<h2 id="sheetTitle">${t('condT')}</h2><p class="mini" style="margin:0">${t('condD')}</p><input class="csearch" id="condQ" type="search" placeholder="${esc(tPlain('condSearch'))}" autocomplete="off"><div class="clist" id="condList"></div><button class="btn" id="condDone" type="button" style="width:100%;margin-top:14px">${t('condDone')}</button>`);condList('')}
-function setCond(id,on){const s=new Set(profile.conds);on?s.add(id):s.delete(id);profile.conds=COND().map(c=>c.id).filter(x=>s.has(x));syncGoals();store.set('sc_profile',profile);condChips();if(last&&!last.danger)render(last.pr)}
+function setCond(id,on){custom=true;store.set('sc_custom',true);const s=new Set(profile.conds);on?s.add(id):s.delete(id);profile.conds=COND().map(c=>c.id).filter(x=>s.has(x));syncGoals();store.set('sc_profile',profile);condChips();if(last&&!last.danger)render(last.pr)}
 function noteMe(){const L=limits(profile);const src=profile.age==='adult'?(profile.sex==='male'?'srcMen':profile.sex==='female'?'srcWomen':'srcWho'):'srcKids';$('#limitNote').innerHTML=t('limit',{s:L.sugar,t:Math.round(L.sugar/4),src:tPlain(src)})}
 function drawQR(){try{const url=location.href.split('#')[0];const q=qrcode(0,'H');q.addData(url);q.make();   // H = strong error correction, so the logo in the middle doesn't break scanning
   $('#qr').innerHTML=`<div style="position:relative">${q.createSvgTag({cellSize:6,margin:2,scalable:true})}<img src="icons/logo.svg" alt="" style="position:absolute;left:50%;top:50%;width:22%;height:22%;transform:translate(-50%,-50%);border-radius:18%;box-shadow:0 0 0 5px #fff"></div>`;$('#qrUrl').textContent=url}catch(e){$('#qr').style.display='none'}}
@@ -1146,7 +1169,12 @@ $('#photo').addEventListener('change',async e=>{const f=e.target.files&&e.target
 $('#findForm').addEventListener('submit',e=>{e.preventDefault();imgBlob=null;imgOrig=null;$('#prev').style.display='none';check()});
 $('#manForm').addEventListener('submit',e=>{e.preventDefault();const f=e.target;render({name:f.name.value.trim()||tPlain('mySnack'),brand:f.brand.value.trim(),parentCompany:'',isDrink:f.drink.value==='1',...portionOf(num(f.serving.value),null),per100:{kcal:num(f.kcal.value),sugar:num(f.sugar.value),fat:num(f.fat.value),sat:num(f.sat.value),salt:num(f.salt.value),fibre:num(f.fibre.value),protein:num(f.protein.value)},ingredients:f.ingredients.value.toLowerCase(),additives:[],caffeine:null,halalLogoSeen:null,halalLabel:null,source:'manual',plain:'',swap:null})});
 $('#result').addEventListener('click',async e=>{
-  if(e.target.closest('[data-reset]')){$('#result').innerHTML='';imgBlob=null;imgOrig=null;$('#photo').value='';$('#prev').style.display='none';$('#q').value='';say('');window.scrollTo({top:0,behavior:'smooth'});return}
+  if(e.target.closest('[data-reset]')){pendingCode='';$('#result').innerHTML='';imgBlob=null;imgOrig=null;$('#photo').value='';$('#prev').style.display='none';$('#q').value='';say('');window.scrollTo({top:0,behavior:'smooth'});return}
+  const nu=e.target.closest('[data-nudge]');
+  if(nu){store.set('sc_nudgeOff',true);nu.closest('.nudge').remove();if(nu.dataset.nudge==='go')document.querySelector('.tab[data-v="me"]').click();return}
+  const nc=e.target.closest('[data-newcode]');
+  if(nc){const code=($('.newcode [dir=ltr]')||{}).textContent||'';if(/^\d{8,14}$/.test(code))pendingCode=code;
+    if(nc.dataset.newcode==='snap')$('#photo').click();else{$('#q').focus();window.scrollTo({top:0,behavior:'smooth'});say(t('newCodeTypeHint'))}return}
   if(e.target.closest('[data-toggle100]')&&last){show100=!show100;render(last.pr);return}
   if(e.target.closest('[data-flag]')&&last){flagSheet();return}
   const sh=e.target.closest('[data-shop]');
@@ -1167,7 +1195,7 @@ $('#sheetClose').addEventListener('click',closeSheet);$('#sheetBg').addEventList
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSheet();closeScanner()}});
 $('#clear').addEventListener('click',()=>{hist=[];store.set('sc_history',hist);week()});
 $('#shareWeek').addEventListener('click',shareWeek);
-$('#meForm').addEventListener('change',()=>{const f=$('#meForm');const oldLang=profile.lang;profile=Object.assign({},profile,{lang:f.lang.value,country:f.country.value,age:f.age.value,sex:f.sex.value,halal:f.halal.checked,boycott:f.boycott.checked,bmin:f.bmin.value});syncGoals();store.set('sc_profile',profile);if(profile.lang!==oldLang){applyLang();installInfo();condChips()}noteMe();if(last){const pr=last.pr;if(profile.lang!==oldLang&&pr.key){dbGet({key:pr.key}).then(res=>{if(res){const np=fromDb(res);render(np);enrich(np)}})}else render(pr)}});
+$('#meForm').addEventListener('change',()=>{custom=true;store.set('sc_custom',true);const f=$('#meForm');const oldLang=profile.lang;profile=Object.assign({},profile,{lang:f.lang.value,country:f.country.value,age:f.age.value,sex:f.sex.value,halal:f.halal.checked,boycott:f.boycott.checked,bmin:f.bmin.value});syncGoals();store.set('sc_profile',profile);if(profile.lang!==oldLang){applyLang();installInfo();condChips()}noteMe();if(last){const pr=last.pr;if(profile.lang!==oldLang&&pr.key){dbGet({key:pr.key}).then(res=>{if(res){const np=fromDb(res);render(np);enrich(np)}})}else render(pr)}});
 $('#installBtn').addEventListener('click',async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice.catch(()=>{});deferredInstall=null;$('#installBtn').style.display='none';installInfo()});
 $('#resumeBtn').addEventListener('click',()=>owner(true));$('#pauseBtn').addEventListener('click',()=>owner(false));
 /* paused screen: the owner button only opens a PIN box; nothing unlocks until the server accepts the PIN */

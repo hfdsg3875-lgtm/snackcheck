@@ -10,6 +10,15 @@ window.SC_SOURCES = {
   star: { name: "The Star (Malaysia): Boycott hits the bottom line", url: "https://www.thestar.com.my/business/business-news/2024/12/16/boycott-hits-the-bottom-line", date: "16 Dec 2024" },
   newarab: { name: "The New Arab: Starbucks Malaysia store closures", url: "https://www.newarab.com/news/gaza-boycott-forces-starbucks-malaysia-close-stores", date: "20 Nov 2024" },
   aujan: { name: "The Coca-Cola Company: completes deal with Aujan Industries (Rani, Barbican)", url: "https://www.coca-colacompany.com/media-center/coca-cola-completes-transaction-with-aujan-industries", date: "Deal announced Dec 2011, checked Dec 2026" },
+  islamicinfo: { name: "The Islamic Information: list of brands Muslims are boycotting", url: "https://theislamicinformation.com/?p=53040", date: "Grassroots list, checked Dec 2026" },
+  istiklal: { name: "İstiklal (Turkey): boycotted chocolate brands", url: "https://www.istiklal.com.tr/foto-galeri/boykot-cikolata-markalari-942819h", date: "Grassroots list, checked Dec 2026" },
+  ferreroil: { name: "Ferrero's own Israel website", url: "https://www.ferrero.com/il/en/disclaimer", date: "Checked Dec 2026" },
+  marsjvp: { name: "Times of Israel: Mars teams up with JVP to scout Israeli foodtech", url: "https://www.timesofisrael.com/us-maker-of-twix-mms-to-scout-for-foodtech-in-israel-with-jvp/", date: "May 2019" },
+  mdlztorr: { name: "Mondelēz press release: seed investment in Israeli startup Torr", url: "https://ir.mondelezinternational.com/news-releases/news-release-details/mondelez-international-snackfutures-makes-seed-investment", date: "10 Nov 2020" },
+  straussdanone: { name: "Strauss Group: partnership with Danone", url: "https://www.strauss-group.com/partner/partnership_danone/", date: "Checked Dec 2026" },
+  cjpmesabra: { name: "CJPME: Sabra boycott campaign factsheet", url: "https://www.cjpme.org/fs_239", date: "April 2024" },
+  afscgm: { name: "AFSC: General Mills divested, boycott of Pillsbury ended", url: "https://afsc.org/action/tell-general-mills-thank-you-divesting-occupation", date: "2022" },
+  irishtimes: { name: "The Irish Times: the Israel-linked goods you might find in your house", url: "https://www.irishtimes.com/ireland/2025/09/14/from-pampers-to-pot-noodle-the-israel-linked-goods-you-might-find-in-your-house", date: "14 Sep 2025" },
   scmp: { name: "South China Morning Post: viral Indonesian boycott list", url: "https://www.scmp.com/week-asia/people/article/3240503/anti-israel-boycotts-indonesia-hit-mcdonalds-pringles-malaysians-quit-singapores-grab-over-gaza-war", date: "Nov 2023" }
 };
 
@@ -42,14 +51,40 @@ window.SC_BOYCOTT = [
   { name: "Energy Team", level: 3, terms: ["Energy Team"], why: "Accused of sponsoring an Israeli military-technology conference.", sources: [["ec", "Level 1 brand."]] },
   { name: "Tnuva", level: 3, terms: ["Tnuva"], why: "Added to the UN database of businesses involved in settlement activity.", sources: [["un26", "Added in the Sept 2026 update."]] },
   { name: "Aroma Espresso Bar", level: 3, terms: ["Aroma Espresso", "Aroma Espresso Bar"], why: "Added to the UN database of businesses involved in settlement activity.", sources: [["un26", "Added in the Sept 2026 update."]] },
-  { name: "Nestlé", level: 2, terms: ["Nestle", "Nestlé", "KitKat", "Kit Kat", "Milo", "Nescafe", "Nescafé", "Maggi", "Nesquik", "Smarties", "Cerelac", "Nestum", "Koko Krunch", "Polo", "Nestle Pure Life", "Pure Life", "Perrier", "San Pellegrino", "S.Pellegrino", "Acqua Panna", "Aero", "Quality Street", "Coffee-mate", "Coffee Mate", "Nido", "Milkybar"],
+  { name: "Nestlé", level: 2, terms: ["Nestle", "Nestlé", "KitKat", "Kit Kat", "Milo", "Nescafe", "Nescafé", "Maggi", "Nesquik", "Smarties", "Cerelac", "Nestum", "Koko Krunch", "Polo", "Nestle Pure Life", "Pure Life", "Lion bar", "Perrier", "San Pellegrino", "S.Pellegrino", "Acqua Panna", "Aero", "Quality Street", "Coffee-mate", "Coffee Mate", "Nido", "Milkybar"],
     why: "Owns Israeli food company Osem. On the Arab League's boycott list since 2006.",
     sources: [["mynow", "Widely boycotted in Malaysia, though not on the official BDS list."]] },
   { name: "Starbucks", level: 2, terms: ["Starbucks"], why: "Large grassroots boycott in Malaysia and the Gulf.",
     sources: [["newarab", "BDS Malaysia had not confirmed a position on Starbucks."]] },
   { name: "KFC", level: 2, terms: ["KFC"], why: "Large grassroots boycott in Malaysia.",
     sources: [["star", "BDS has clarified that KFC has never been on its boycott list."]] },
-  { name: "Unilever", level: 1, terms: ["Unilever", "Knorr"], why: "Named on viral social-media boycott lists.", sources: [["scmp", "Viral list of 121 brands. SCMP notes some of these lists are unreliable."]] },
+  { name: "Strauss Group (Sabra, Max Brenner)", level: 2, terms: ["Strauss", "Strauss Group", "Sabra", "Max Brenner"],
+    why: "Israeli food company. BDS campaigns have targeted its Sabra hummus since 2010 over its support for Israeli army brigades.",
+    sources: [["cjpmesabra", "Sabra is a BDS boycott target because of Strauss Group's support for the Israeli army."]],
+    note: "Sabra is a joint venture of Strauss and PepsiCo." },
+  { name: "Danone", level: 2, terms: ["Danone", "Activia", "Actimel", "Evian", "Volvic", "Alpro", "Danette", "Danonino", "Oikos", "Aptamil"],
+    why: "Danone has owned 20% of Strauss Health, part of Israel's Strauss Group, since 1996.",
+    sources: [["straussdanone", "Strauss confirms Danone bought 20% of Strauss Health in 1996 and licenses its dairy know-how."]],
+    note: "Named on Turkish and Indonesian grassroots lists too. Danone says it has no factories in Israel." },
+  { name: "Ferrero (Kinder, Nutella, Ferrero Rocher, Tic Tac)", level: 1, terms: ["Ferrero", "Ferrero Rocher", "Kinder", "Kinder Bueno", "Kinder Joy", "Kinder Surprise", "Kinder Chocolate", "Kinder Delice", "Nutella", "Tic Tac", "TicTac", "Raffaello", "Hanuta", "Mon Cheri", "Mon Chéri", "Pocket Coffee", "Thorntons", "Fox's Biscuits", "Eat Natural", "Keebler", "Famous Amos", "Royal Dansk", "Ferrara"],
+    why: "On widely shared grassroots boycott lists across Muslim countries and Turkey. Ferrero sells its brands in Israel and has an office there.",
+    sources: [["islamicinfo", "Lists Ferrero Rocher and Kinder Bueno."], ["istiklal", "Lists Ferrero, Kinder and Nutella."], ["ferreroil", "Ferrero runs an Israel site selling Nutella, Kinder, Tic Tac and Ferrero Rocher."]],
+    note: "Not on the official BDS priority list. Ferrero is Italian, not Israeli." },
+  { name: "Mars (Snickers, Galaxy, M&M's, Twix)", level: 1, terms: ["Mars", "Mars Wrigley", "Snickers", "Galaxy", "Galaxy Jewels", "M&M's", "M&Ms", "Twix", "Bounty", "Maltesers", "Milky Way", "Skittles", "Starburst", "Wrigley", "Wrigley's", "Doublemint", "Hubba Bubba", "Orbit gum", "Extra gum", "Revels"],
+    why: "On grassroots boycott lists in Turkey, Indonesia and Muslim communities. Since 2019 Mars has partnered with Israeli fund JVP to invest in Israeli foodtech.",
+    sources: [["istiklal", "Lists Mars, Snickers, Galaxy, Twix and M&M's."], ["marsjvp", "Mars partnered with Jerusalem Venture Partners on Israeli foodtech R&D."]],
+    note: "Not on the official BDS priority list." },
+  { name: "Mondelēz (Oreo, Cadbury, Toblerone, Milka)", level: 1, terms: ["Mondelez", "Mondelēz", "Oreo", "Cadbury", "Dairy Milk", "Toblerone", "Milka", "Chips Ahoy", "Ritz", "Tang", "Halls", "Trident", "belVita", "Tuc", "Sour Patch Kids", "Clorets", "Dentyne", "Bubbaloo", "Cote d'Or", "Côte d'Or"],
+    why: "On grassroots boycott lists in Turkey and Muslim communities. Mondelēz invested in Israeli startup Torr in 2020 and works with Israel's The Kitchen incubator.",
+    sources: [["istiklal", "Lists Mondelez, Milka, Oreo and Toblerone."], ["mdlztorr", "Mondelēz's own press release on its Israeli startup investment."]],
+    note: "Not on the official BDS priority list." },
+  { name: "General Mills / Pillsbury (boycott ended)", level: 0, ended: true, terms: ["General Mills", "Pillsbury", "Nature Valley", "Betty Crocker", "Old El Paso", "Fibre One", "Haagen-Dazs", "Häagen-Dazs"],
+    why: "Was boycotted for making Pillsbury products in an Israeli settlement. It sold its Israeli business in 2022, and the campaign ended its boycott.",
+    sources: [["afscgm", "AFSC, which led the boycott, says it has ended the boycott of Pillsbury."]],
+    note: "Outside the US, Häagen-Dazs and Cheerios can belong to other companies." },
+  { name: "Unilever", level: 1, terms: ["Unilever", "Knorr", "Hellmann's", "Hellmanns", "Pot Noodle", "Magnum", "Cornetto", "Wall's"], why: "Named on viral social-media boycott lists.",
+    sources: [["scmp", "Viral list of 121 brands. SCMP notes some of these lists are unreliable."], ["irishtimes", "Names Pot Noodle, Hellmann's, Knorr and Magnum as Unilever brands on the boycott list."]],
+    note: "Magnum and Cornetto now belong to The Magnum Ice Cream Company, which split from Unilever in 2025." },
   { name: "Pringles", level: 1, terms: ["Pringles"], why: "Named on viral social-media boycott lists.", sources: [["scmp", "Viral list of 121 brands. SCMP notes some of these lists are unreliable."]] }
 ];
 
@@ -66,7 +101,10 @@ window.SC_LOCAL = [
   { terms: ["Mai Dubai"], country: { en: "the UAE", ar: "الإمارات", ms: "UAE" } },
   { terms: ["Al Ain Water", "Al Ain"], country: { en: "the UAE", ar: "الإمارات", ms: "UAE" } },
   { terms: ["Lacnor"], country: { en: "the UAE", ar: "الإمارات", ms: "UAE" } },
-  { terms: ["Tiffany"], country: { en: "the UAE", ar: "الإمارات", ms: "UAE" } }
+  { terms: ["Tiffany"], country: { en: "the UAE", ar: "الإمارات", ms: "UAE" } },
+  { terms: ["Pofak"], country: { en: "Oman", ar: "عُمان", ms: "Oman" } },
+  { terms: ["Halwa Bawshar", "Bawshar"], country: { en: "Oman", ar: "عُمان", ms: "Oman" } },
+  { terms: ["Nabil"], country: { en: "Jordan", ar: "الأردن", ms: "Jordan" } }
 ];
 
 /* Not food: these words mean "never eat or drink this". Checked before anything else. */
@@ -131,7 +169,7 @@ window.SC_CONDITIONS = [
 
 /* Popular snacks in Oman, the Gulf and worldwide: used for search suggestions and to help the AI recognise packs.
    Names only. Nutrition always comes from the pack, Open Food Facts or the AI, never from this list. */
-window.SC_CATALOG = ["Oman Chips Chilli", "Oman Chips Salt", "Oman Chips Cheese", "Lay's Classic", "Lay's Salt & Vinegar", "Lay's Chili", "Lay's Ketchup", "Lay's Cheese", "Doritos Nacho Cheese", "Doritos Sweet Chili", "Cheetos Crunchy", "Cheetos Flamin' Hot", "Pringles Original", "Pringles Sour Cream & Onion", "Pringles Hot & Spicy", "Takis Fuego", "Ruffles", "Kurkure", "Bugles", "Bake Rolls", "7 Days Croissant", "Tiffany Break", "Tiffany Biscuits", "Oreo", "Chips Ahoy", "Digestive biscuits", "Mcvitie's Digestive", "Loacker Wafers", "Kinder Bueno", "Kinder Joy", "Kinder Chocolate", "KitKat", "Snickers", "Mars", "Twix", "Bounty", "Galaxy", "Galaxy Jewels", "M&M's", "Maltesers", "Cadbury Dairy Milk", "Toblerone", "Ferrero Rocher", "Nutella B-ready", "Nutella", "Lion bar", "Milkybar", "Aero", "Smarties", "Skittles", "Haribo Goldbears", "Mentos", "Halls", "Trident gum", "Indomie Mi Goreng", "Maggi noodles", "Pop-Tarts", "Nature Valley bar", "Kellogg's Corn Flakes", "Coco Pops", "Cheerios", "Fitness cereal", "Quaker Oats", "Al Rawabi Laban", "Almarai Laban", "Almarai Milk", "Almarai Juice", "Almarai Croissant", "L'usine cake", "Mazoon Milk", "Nadec Laban", "Lacnor Juice", "Rani Float", "Barbican", "Vimto", "Sun Top", "Capri-Sun", "Tang", "Coca-Cola", "Coca-Cola Zero", "Pepsi", "Pepsi Diet", "7Up", "Mirinda", "Mountain Dew", "Fanta", "Sprite", "Schweppes", "Red Bull", "Monster Energy", "Sting Energy", "Power Horse", "Code Red", "Bison energy drink", "Lipton Ice Tea", "Nestea", "Fuze Tea", "Gatorade", "Powerade", "Aquafina", "Arwa water", "Masafi water", "Al Ain Water", "Mai Dubai water", "Oasis water", "Tanuf water", "Nestle Pure Life", "Evian", "Volvic", "Starbucks Frappuccino", "Nescafe Ready to Drink", "Lipton Yellow Label", "Milo", "Nesquik", "Activia", "Danone Yogurt", "Ben & Jerry's", "Magnum", "Baskin Robbins", "London Dairy", "Igloo ice cream", "Kiri cheese", "Puck cheese", "La Vache Qui Rit", "Peanuts", "Mixed nuts", "Dates", "Popcorn", "Rice cakes", "Protein bar", "Granola bar",
+window.SC_CATALOG = ["Oman Chips Chilli", "Oman Chips Salt", "Oman Chips Cheese", "Lay's Classic", "Lay's Salt & Vinegar", "Lay's Chili", "Lay's Ketchup", "Lay's Cheese", "Doritos Nacho Cheese", "Doritos Sweet Chili", "Cheetos Crunchy", "Cheetos Flamin' Hot", "Pringles Original", "Pringles Sour Cream & Onion", "Pringles Hot & Spicy", "Takis Fuego", "Ruffles", "Kurkure", "Bugles", "Bake Rolls", "7 Days Croissant", "Tiffany Break", "Tiffany Biscuits", "Oreo", "Chips Ahoy", "Tiffany Break Mini Fun", "Tiffany Break Delights", "Tiffany Chunkies", "Nabil Big Crunch", "Nabil Cremore", "Orion Choco Pie", "Pofak", "Shurooq chips", "Halwa Bawshar", "Cheese puffs", "Digestive biscuits", "Mcvitie's Digestive", "Loacker Wafers", "Kinder Bueno", "Kinder Joy", "Kinder Chocolate", "KitKat", "Snickers", "Mars", "Twix", "Bounty", "Galaxy", "Galaxy Jewels", "M&M's", "Maltesers", "Cadbury Dairy Milk", "Toblerone", "Ferrero Rocher", "Nutella B-ready", "Nutella", "Lion bar", "Milkybar", "Aero", "Smarties", "Skittles", "Haribo Goldbears", "Mentos", "Halls", "Trident gum", "Indomie Mi Goreng", "Maggi noodles", "Pop-Tarts", "Nature Valley bar", "Kellogg's Corn Flakes", "Coco Pops", "Cheerios", "Fitness cereal", "Quaker Oats", "Al Rawabi Laban", "Almarai Laban", "Almarai Milk", "Almarai Juice", "Almarai Croissant", "L'usine cake", "Mazoon Milk", "Nadec Laban", "Lacnor Juice", "Rani Float", "Barbican", "Vimto", "Sun Top", "Capri-Sun", "Tang", "Coca-Cola", "Coca-Cola Zero", "Pepsi", "Pepsi Diet", "7Up", "Mirinda", "Mountain Dew", "Fanta", "Sprite", "Schweppes", "Red Bull", "Monster Energy", "Sting Energy", "Power Horse", "Code Red", "Bison energy drink", "Lipton Ice Tea", "Nestea", "Fuze Tea", "Gatorade", "Powerade", "Aquafina", "Arwa water", "Masafi water", "Al Ain Water", "Mai Dubai water", "Oasis water", "Tanuf water", "Nestle Pure Life", "Evian", "Volvic", "Starbucks Frappuccino", "Nescafe Ready to Drink", "Lipton Yellow Label", "Milo", "Nesquik", "Activia", "Danone Yogurt", "Ben & Jerry's", "Magnum", "Baskin Robbins", "London Dairy", "Igloo ice cream", "Kiri cheese", "Puck cheese", "La Vache Qui Rit", "Peanuts", "Mixed nuts", "Dates", "Popcorn", "Rice cakes", "Protein bar", "Granola bar",
   "Omani halwa", "Khalas dates", "Khenaizi dates", "Fard dates", "Medjool dates", "Ajwa dates", "Sukkari dates", "Stuffed dates with almonds", "Date maamoul", "Luqaimat", "Baklava", "Kunafa",
   "Arabic coffee (qahwa)", "Karak tea", "Nescafe 3in1", "Iced latte", "Cappuccino", "Hot chocolate",
   "Banana", "Apple", "Orange", "Mango", "Watermelon", "Grapes", "Pomegranate", "Strawberries",

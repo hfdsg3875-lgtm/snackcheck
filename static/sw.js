@@ -1,4 +1,4 @@
-const CACHE='snackcheck-v7';
+const CACHE='snackcheck-v8';
 const SHELL=['/','/data.js','/manifest.webmanifest','/icons/icon-192.png','/icons/icon-512.png','/icons/apple-touch-icon.png','/icons/logo.svg','/i18n.js','/lib/qrcode.js','/lib/html5-qrcode.min.js',
   '/fonts/jakarta-400.woff2','/fonts/jakarta-500.woff2','/fonts/jakarta-700.woff2','/fonts/jakarta-800.woff2','/fonts/plexarabic-400.woff2','/fonts/plexarabic-500.woff2','/fonts/plexarabic-700.woff2'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});

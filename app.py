@@ -417,8 +417,9 @@ def valid_list(L):
         return '"entries" must be a list (1 to 400)'
     for e in ents:
         who = e.get("name") if isinstance(e, dict) and isinstance(e.get("name"), str) else "an entry"
-        if not isinstance(e, dict) or not _str(e.get("name"), 80) or not _str(e.get("why"), 240) or e.get("level") not in (1, 2, 3):
-            return who + ": needs name, why and level 1, 2 or 3"
+        if not isinstance(e, dict) or not _str(e.get("name"), 80) or not _str(e.get("why"), 240) or e.get("level") not in (0, 1, 2, 3) \
+                or (e.get("level") == 0) != (e.get("ended") is True):
+            return who + ": needs name, why and level 1, 2 or 3 (or level 0 with ended: true for a boycott that ended)"
         t = e.get("terms")
         if not isinstance(t, list) or not 1 <= len(t) <= 60 or not all(_str(x, 60) for x in t):
             return who + ": terms must be 1 to 60 brand names"
@@ -455,7 +456,8 @@ def admin_list():
         return j({"error": "List not saved. " + problem}, 400)
     clean = {"updated": L["updated"], "sources": L.get("sources") or {},
              "entries": [dict({"name": e["name"], "level": e["level"], "terms": e["terms"], "why": e["why"],
-                               "sources": [[x[0], x[1]] for x in e["sources"]]}, **({"note": e["note"]} if e.get("note") else {}))
+                               "sources": [[x[0], x[1]] for x in e["sources"]]}, **({"note": e["note"]} if e.get("note") else {}),
+                              **({"ended": True} if e.get("ended") is True else {}))
                          for e in L["entries"]]}
     with lock:
         s = load_state()
@@ -701,6 +703,45 @@ def product_save():
             put_record(db, key, rec, aliases)
         save_products(db)
     return j({"ok": True, "key": key})
+
+
+UPC_URL = os.environ.get("UPC_URL", "https://api.upcitemdb.com/prod/trial/lookup")
+upc_lock = threading.Lock()
+
+
+@app.get("/api/upc")
+def upc_lookup():
+    """Name for a barcode that Open Food Facts doesn't know (UPCitemdb free tier). Cached, so each code is asked once."""
+    code = str(request.args.get("code") or "")
+    if not re.fullmatch(r"\d{8,14}", code):
+        return j({"error": "Bad barcode"}, 400)
+    if too_fast(20, "upc"):
+        return j({"error": "Too fast"}, 429)
+    with upc_lock:
+        cache = store_get("upc", {})
+    hit = cache.get(code)
+    if hit and (hit.get("name") or time.time() - hit.get("ts", 0) < 7 * 86400):
+        return j({"name": hit.get("name", ""), "brand": hit.get("brand", "")})
+    name = brand = ""
+    try:
+        r = requests.get(UPC_URL, params={"upc": code}, timeout=5, headers={"Accept": "application/json", "User-Agent": "SnackCheck/1.0"})
+        if r.status_code == 429:
+            return j({"name": "", "brand": ""})   # daily free limit used up: don't cache
+        if r.ok:
+            items = (r.json() or {}).get("items") or []
+            if items and isinstance(items[0], dict):
+                name = re.sub(r"\s+", " ", str(items[0].get("title") or "")).strip()[:90]
+                brand = re.sub(r"\s+", " ", str(items[0].get("brand") or "")).strip()[:60]
+    except (requests.RequestException, ValueError):
+        return j({"name": "", "brand": ""})
+    with upc_lock:
+        cache = store_get("upc", {})
+        cache[code] = {"name": name, "brand": brand, "ts": int(time.time())}
+        if len(cache) > 8000:
+            for k in list(cache)[:1000]:
+                cache.pop(k, None)
+        store_set("upc", cache)
+    return j({"name": name, "brand": brand})
 
 
 @app.post("/api/admin/product")
