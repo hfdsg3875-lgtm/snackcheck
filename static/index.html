@@ -180,6 +180,7 @@ details.manual[open] summary::after{content:"−"}
 .scanbar p{flex:1;margin:0;font-size:14px}
 /* week + me */
 .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.adds{list-style:none;margin:0;padding:0;display:grid;gap:10px}.add{border:1px solid var(--line);border-radius:14px;padding:10px 12px}.add p{margin:6px 0 4px;font-size:15px;line-height:1.45}.addh{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.addh .dot{width:10px;height:10px;border-radius:50%;flex:none}.addlv{margin-inline-start:auto;font-weight:700;font-size:13px}.add a{text-decoration:none;color:var(--mute)}
 .nudge{background:linear-gradient(140deg,#ecfdf5,#d1fae5);border:1px solid #a7f3d0;border-radius:18px;padding:14px 16px;margin-bottom:12px;color:#064e3b}.nudge p{margin:4px 0 10px;font-size:15px}
 @media (prefers-color-scheme:dark){.nudge{background:#052e22;border-color:#065f46;color:#d1fae5}}
 .stat{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:14px;box-shadow:var(--sh1)}
@@ -456,6 +457,13 @@ function score(pr,p){
   const adds=(pr.additives||[]).map(x=>String(x).toUpperCase().replace(/[^A-Z0-9]/g,''));
   const colours=SOUTH.filter(c=>adds.includes(c)||has(ing,c));if(colours.length)s-=10;
   const sweet=d&&SWEET.some(w=>ing.includes(w));if(sweet)s-=15;
+  /* additives and chemicals, checked against what food safety agencies say (data.js SC_ADDITIVES) */
+  const ingN=ing.replace(/\be\s*-?\s*(\d{3,4}[a-z]?)\b/g,'e$1');
+  const hasCode=c=>adds.some(x=>x===c||(x.startsWith(c)&&/^[A-Z]{1,3}$/.test(x.slice(c.length))))||has(ingN,c);
+  const added=(window.SC_ADDITIVES||[]).map(a=>{const codes=a.codes.filter(hasCode),words=a.words.filter(w=>has(ingN,w));
+    return codes.length||words.length?{a,codes,l:a.lv[p.age]??1}:null}).filter(Boolean).sort((x,y)=>y.l-x.l);
+  s-=Math.min(25,added.reduce((m,f)=>m+(f.a.pen||0),0));
+  const addChecked=!!(ing.trim()||adds.length);
   const caf=pr.caffeine||(/caffeine/.test(ing)?10:0);const young=p.age!=='adult';
   if(caf>15)s-=10;if(caf>0&&young)s-=10;
   if(p.gsugar&&lv.sugar===2)s-=5;if(p.gsalt&&lv.salt===2)s-=5;if(p.gcaf&&caf>0)s-=5;
@@ -482,8 +490,6 @@ function score(pr,p){
   if(kHigh&&n.kcal!=null){const k=Math.round(amt('kcal'));short.push(tv('fx_kcal_now',seed+6,{k,min:Math.max(5,Math.round(k/5/5)*5),pk:Math.round(k/20),in:inTx}));if(long.length<2)long.push(tv('fx_kcal_often',seed+7))}
   if(caf>0){const mg=pr.caffeine!=null&&pr.caffeine>0?Math.round(pr.caffeine*base/100):null;
     short.push(young?(mg?tv('fx_caf_young',seed+8,{mg,in:inTx}):tv('fx_caf_young_nomg',seed+8)):(mg?tv('fx_caf_adult',seed+8,{mg,in:inTx}):tv('fx_caf_adult',1)))}
-  if(colours.length)long.push(t('fx_colours',{c:colours.join(', ')}));
-  if(sweet)long.push(tv('fx_sweet',seed+9));
   if(n.fibre!=null&&n.fibre>=3&&amt('fibre')>=2)good.push(tv('good_fibre',seed+10,{g:f1(amt('fibre')),in:inTx}));
   if(n.protein!=null&&n.protein>=8&&amt('protein')>=5)good.push(tv('good_protein',seed+11,{g:f1(amt('protein')),in:inTx}));
   if(whole&&n.sugar!=null&&n.sugar>=5)good.unshift(tv('good_whole',seed+15));
@@ -492,7 +498,7 @@ function score(pr,p){
   if(!long.length)long.push(tv(band===2?'long_red':'long_ok',seed+14));
   else if(band===2&&long.length<3)long.push(tv('long_red',seed+14));
   short.splice(3);long.splice(3);
-  return{s,band,lv,sugPct,saltPct,satPct,kcalPct,fatPct,short,long,good,L,caf,colours,inTx,amt,f1,whole};
+  return{s,band,lv,sugPct,saltPct,satPct,kcalPct,fatPct,short,long,good,L,caf,colours,inTx,amt,f1,whole,added,addChecked};
 }
 
 /* ===== for you: allergies, conditions, diet, goals (checked on the phone only) ===== */
@@ -605,6 +611,13 @@ function track(pr){if(sent.has(pr))return;sent.add(pr);store.set('sc_scans',stor
 function footer(){return `<button class="btn ghost" data-reset type="button" style="width:100%;margin-top:10px">${t('another')}</button><button class="flagbtn" data-flag type="button">${t('wrong')}</button>`}
 
 function render(pr){render0(pr);addNudge()}
+function addedCard(r){
+  const L=profile.lang,LVC=['var(--mute)','var(--a)','var(--r)'],LVK=['addLv0','addLv1','addLv2'];
+  const items=r.added.map(f=>`<li class="add"><div class="addh"><span class="dot" style="background:${LVC[f.l]}"></span><b>${esc(f.a.name[L]||f.a.name.en)}</b>${f.codes.length?`<span class="mini" dir="ltr">${esc(f.codes.join(', '))}</span>`:''}<span class="addlv" style="color:${LVC[f.l]}">${t(LVK[f.l])}</span></div>
+     <p>${esc(f.a[L]||f.a.en)}</p><a class="mini" href="${esc(f.a.src.url)}" target="_blank" rel="noopener noreferrer">${t('addSrc')}: ${esc(f.a.src.name)} ↗</a></li>`).join('');
+  const body=r.added.length?`<ul class="adds">${items}</ul>`:`<p class="mini" style="margin:0">${t(r.addChecked?'addNone':'addUnknown')}</p>`;
+  return `<div class="blk"><h3><span aria-hidden="true">🧪</span> ${t('addT')}</h3><p class="mini" style="margin:-4px 0 10px">${t('addSub',{age:t(profile.age)})}</p>${body}</div>`;
+}
 function addNudge(){
   if(custom||store.get('sc_nudgeOff',false)||store.get('sc_scans',0)<3||!$('#result').firstElementChild)return;
   $('#result').insertAdjacentHTML('afterbegin',`<div class="nudge" role="note"><b>${t('nudgeT')}</b><p>${t('nudgeD')}</p><div class="acts"><button class="btn" data-nudge="go" type="button">${t('nudgeGo')}</button><button class="btn ghost" data-nudge="no" type="button">${t('nudgeNo')}</button></div></div>`);
@@ -644,6 +657,7 @@ function render0(pr){
    ${(()=>{const fy=forYou(pr,r);return fy&&fy.length?`<div class="blk" style="border-top:0;padding-top:0"><div class="fy"><h3 style="font-size:16px;margin-bottom:4px">${t('forYou')}</h3><ul>${fy.map(x=>`<li><i style="background:${x.l<0?'var(--gr)':COL[x.l]}"></i><span>${x.tx}</span></li>`).join('')}</ul><p class="mini" style="margin:8px 0 0">${t('fyNote')}</p></div></div>`:''})()}
    <div class="blk"><div class="bh"><h3>${head}</h3>${toggle}</div>${bars}<p class="mini" style="margin:8px 0 0">${perPortion?t('dailyNote',{s:r.L.sugar}):(hasPortion?t('colourNote',{u:unit}):t('noPortion',{u:unit}))}</p>${src==='knowledge'?`<p class="mini" style="margin:6px 0 0">${t('estNote')}</p>`:''}</div>
    <div class="blk"><h3>${t('effects')}</h3><div class="fx"><div class="now"><h4><span aria-hidden="true">⚡</span>${t('now')}</h4><ul>${r.short.map(x=>`<li>${x}</li>`).join('')}</ul></div><div class="often"><h4><span aria-hidden="true">📅</span>${t('often')}</h4><ul>${r.long.map(x=>`<li>${x}</li>`).join('')}</ul></div></div>${r.good.length?`<p class="good">✓ ${r.good.join(' ')}</p>`:''}</div>
+   ${addedCard(r)}
    ${pr.swap&&pr.swap.name&&r.band>0?`<div class="blk"><div class="swap"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="17" fill="var(--g)"/><path d="M10 14h12l-3-3M24 20H12l3 3" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>${t('swapIt',{n:pr.swap.name})}</b><div style="font-size:14px">${esc(pr.swap.why)}</div></div></div>${wtb}</div>`:''}
    <div class="blk"><p class="mini" style="margin:0 0 10px">${t('didBuy')}</p><div class="acts"><button class="btn" data-pick="1" type="button">${t('bought')}</button><button class="btn ghost" data-pick="0" type="button">${t('putBack')}</button></div>${footer()}</div>
   </article>`;
