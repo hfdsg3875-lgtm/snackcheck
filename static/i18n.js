@@ -453,3 +453,53 @@ Object.assign(window.SC_I18N.ms, {
   },
   notFood: "Bukan makanan", notSnack: "Bukan snek"
 });
+
+/* ===== v3: health & diet picker, "for you" checks, whole foods, medicines ===== */
+Object.assign(window.SC_I18N.en, {
+  condT: "Health & diet", condD: "Allergies, conditions, diet and goals. Saved only on this phone: never sent to us or the AI.",
+  condBtn: "Choose", condNone: "Nothing chosen yet", condSearch: "Search, e.g. diabetes, nuts, vegan", condDone: "Done", condCount: "{n} chosen", condNoHit: "Nothing matches that.",
+  g_allergy: "Allergies & intolerances", g_health: "Health conditions", g_diet: "Diet", g_goal: "Goals",
+  forYou: "For you", fyNote: "Based on the ingredients we have. Not medical advice: always read the pack and follow your doctor.",
+  fy_has: "Contains {x}: not suitable for {c}.", fy_clear: "No ingredients found for: {c}. Always check the pack for \"may contain\".", fy_noIng: "No ingredients list, so we can't check for: {c}. Read the pack.", fy_sugarNat: "Natural sugar ({g} g {in}) still raises blood sugar: count it for {c}.",
+  fy_sugar2: "High sugar ({g} g {in}): take extra care with {c}.", fy_sugar1: "Some sugar ({g} g {in}): count it for {c}.",
+  fy_salt2: "High salt ({p}% of a day {in}): take extra care with {c}.", fy_salt1: "Some salt ({p}% of a day {in}): count it for {c}.",
+  fy_sat2: "High in saturated fat: take extra care with {c}.", fy_sat1: "Some saturated fat: count it for {c}.",
+  fy_kidney: "With kidney disease, also ask your doctor or dietitian about potassium and phosphorus.",
+  fy_caf200: "{mg} mg of caffeine {in}. The NHS advises staying under 200 mg a day in pregnancy.", fy_caf200nomg: "Contains caffeine. The NHS advises staying under 200 mg a day in pregnancy.",
+  fy_caf: "Contains caffeine: you chose \"{c}\".", fy_colours: "Has colours ({x}) that may affect attention in children.", fy_kcal: "{k} kcal {in}: easy to overdo when losing weight.",
+  fy_ok: "Nothing to worry about here for: {c}.",
+  good_whole: ["Natural sugar from whole fruit comes with fibre and vitamins.", "Whole food: its natural sugar isn't counted like added sugar."],
+  wholeChip: "Whole food"
+});
+Object.assign(window.SC_I18N.ar, {
+  condT: "الصحة والنظام الغذائي", condD: "الحساسية والحالات الصحية والنظام الغذائي والأهداف. تُحفظ على هذا الهاتف فقط: لا تُرسل إلينا ولا إلى الذكاء الاصطناعي.",
+  condBtn: "اختر", condNone: "لم تختر شيئاً بعد", condSearch: "ابحث، مثل: السكري، مكسرات، نباتي", condDone: "تم", condCount: "اخترت {n}", condNoHit: "لا توجد نتيجة مطابقة.",
+  g_allergy: "الحساسية وعدم التحمّل", g_health: "الحالات الصحية", g_diet: "النظام الغذائي", g_goal: "الأهداف",
+  forYou: "لك أنت", fyNote: "حسب المكونات المتوفرة لدينا. ليست نصيحة طبية: اقرأ العبوة دائماً واتبع طبيبك.",
+  fy_has: "يحتوي على {x}: غير مناسب لـ {c}.", fy_clear: "لم نجد مكونات تخص: {c}. تحقق دائماً من عبارة \"قد يحتوي\" على العبوة.", fy_noIng: "لا توجد قائمة مكونات، فلا نستطيع التحقق من: {c}. اقرأ العبوة.", fy_sugarNat: "السكر الطبيعي ({g} غ {in}) يرفع سكر الدم أيضاً: احسبه مع {c}.",
+  fy_sugar2: "سكر مرتفع ({g} غ {in}): انتبه جيداً مع {c}.", fy_sugar1: "فيه بعض السكر ({g} غ {in}): احسبه ضمن خطتك مع {c}.",
+  fy_salt2: "ملح مرتفع ({p}% من اليوم {in}): انتبه جيداً مع {c}.", fy_salt1: "فيه بعض الملح ({p}% من اليوم {in}): احسبه مع {c}.",
+  fy_sat2: "غني بالدهون المشبعة: انتبه جيداً مع {c}.", fy_sat1: "فيه بعض الدهون المشبعة: احسبها مع {c}.",
+  fy_kidney: "مع أمراض الكلى، اسأل طبيبك أو أخصائي التغذية عن البوتاسيوم والفسفور أيضاً.",
+  fy_caf200: "{mg} ملغ كافيين {in}. توصي هيئة الصحة البريطانية (NHS) بألا يتجاوز 200 ملغ يومياً أثناء الحمل.", fy_caf200nomg: "يحتوي على كافيين. توصي هيئة الصحة البريطانية (NHS) بألا يتجاوز 200 ملغ يومياً أثناء الحمل.",
+  fy_caf: "يحتوي على كافيين: اخترت \"{c}\".", fy_colours: "فيه ألوان ({x}) قد تؤثر على الانتباه عند الأطفال.", fy_kcal: "{k} سعرة {in}: من السهل الإكثار منها أثناء إنقاص الوزن.",
+  fy_ok: "لا شيء يدعو للقلق هنا بالنسبة لـ: {c}.",
+  good_whole: ["السكر الطبيعي في الفاكهة الكاملة يأتي مع الألياف والفيتامينات.", "طعام طبيعي كامل: سكره الطبيعي لا يُحسب مثل السكر المضاف."],
+  wholeChip: "طعام طبيعي"
+});
+Object.assign(window.SC_I18N.ms, {
+  condT: "Kesihatan & diet", condD: "Alahan, keadaan kesihatan, diet dan matlamat. Disimpan dalam telefon ini sahaja: tidak dihantar kepada kami atau AI.",
+  condBtn: "Pilih", condNone: "Belum ada pilihan", condSearch: "Cari, cth. diabetes, kacang, vegan", condDone: "Siap", condCount: "{n} dipilih", condNoHit: "Tiada padanan.",
+  g_allergy: "Alahan & tidak tahan", g_health: "Keadaan kesihatan", g_diet: "Diet", g_goal: "Matlamat",
+  forYou: "Untuk anda", fyNote: "Berdasarkan ramuan yang kami ada. Bukan nasihat perubatan: sentiasa baca pek dan ikut nasihat doktor.",
+  fy_has: "Mengandungi {x}: tidak sesuai untuk {c}.", fy_clear: "Tiada ramuan ditemui untuk: {c}. Sentiasa semak \"mungkin mengandungi\" pada pek.", fy_noIng: "Tiada senarai ramuan, jadi kami tidak dapat menyemak: {c}. Baca pek.", fy_sugarNat: "Gula semula jadi ({g} g {in}) tetap menaikkan gula darah: kira untuk {c}.",
+  fy_sugar2: "Gula tinggi ({g} g {in}): berhati-hati dengan {c}.", fy_sugar1: "Ada sedikit gula ({g} g {in}): kira untuk {c}.",
+  fy_salt2: "Garam tinggi ({p}% sehari {in}): berhati-hati dengan {c}.", fy_salt1: "Ada sedikit garam ({p}% sehari {in}): kira untuk {c}.",
+  fy_sat2: "Tinggi lemak tepu: berhati-hati dengan {c}.", fy_sat1: "Ada sedikit lemak tepu: kira untuk {c}.",
+  fy_kidney: "Dengan penyakit buah pinggang, tanya juga doktor atau pakar diet tentang kalium dan fosforus.",
+  fy_caf200: "{mg} mg kafein {in}. NHS menasihatkan kurang daripada 200 mg sehari semasa hamil.", fy_caf200nomg: "Mengandungi kafein. NHS menasihatkan kurang daripada 200 mg sehari semasa hamil.",
+  fy_caf: "Mengandungi kafein: anda memilih \"{c}\".", fy_colours: "Ada pewarna ({x}) yang mungkin menjejaskan tumpuan kanak-kanak.", fy_kcal: "{k} kcal {in}: mudah terlebih semasa menurunkan berat badan.",
+  fy_ok: "Tiada yang perlu dirisaukan di sini untuk: {c}.",
+  good_whole: ["Gula semula jadi dalam buah-buahan datang bersama serat dan vitamin.", "Makanan asli: gula semula jadinya tidak dikira seperti gula tambahan."],
+  wholeChip: "Makanan asli"
+});

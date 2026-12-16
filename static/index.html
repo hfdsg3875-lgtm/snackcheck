@@ -203,6 +203,15 @@ details.manual[open] summary::after{content:"−"}
 .note{background:var(--card);border-radius:14px;padding:12px 14px;font-size:14px;margin-top:12px}
 .qr{background:#fff;border-radius:18px;padding:12px;width:220px;margin:6px auto 0;box-shadow:var(--sh1)}
 .qr svg{display:block;width:100%;height:auto}
+.cond{background:var(--card);border-radius:16px;padding:12px 14px}
+.cond .chips{margin-top:0}
+.clist{margin-top:8px}.clist h4{font-size:13px;color:var(--mute);margin:14px 0 2px;text-transform:uppercase;letter-spacing:.05em}
+[lang=ar] .clist h4{text-transform:none;letter-spacing:0}
+.csearch{width:100%;min-height:48px;border:1px solid var(--line);border-radius:14px;padding:0 14px;background:var(--bg);color:var(--ink);margin-top:10px}
+.fy{border-radius:18px;padding:12px 14px;background:var(--bg);border:1px solid var(--line)}
+.fy li{list-style:none;display:grid;grid-template-columns:12px minmax(0,1fr);gap:10px;align-items:start;margin:6px 0;font-size:15px}
+.fy li i{width:12px;height:12px;border-radius:50%;margin-top:6px}
+.fy ul{margin:0;padding:0}
 .linkbtn{display:block;margin:22px auto 0;background:none;border:0;color:var(--mute);font-size:13px;text-decoration:underline;min-height:44px;cursor:pointer}
 /* paused */
 .paused{position:fixed;inset:0;z-index:60;background:linear-gradient(150deg,#14b886,#047857 55%,#064e3b);color:#fff;display:none;align-items:center;justify-content:center;text-align:center;padding:24px}
@@ -298,12 +307,11 @@ details.manual[open] summary::after{content:"−"}
       <label><span data-i18n="age"></span><select name="age"><option value="kid" data-i18n="kid"></option><option value="teen" data-i18n="teen"></option><option value="adult" data-i18n="adult"></option></select></label>
       <label><span data-i18n="sex"></span><select name="sex"><option value="" data-i18n="sexNo"></option><option value="female" data-i18n="female"></option><option value="male" data-i18n="male"></option></select></label>
       <div class="full">
-        <label class="chk"><input type="checkbox" name="gsugar"> <span data-i18n="gsugar"></span></label>
-        <label class="chk"><input type="checkbox" name="gsalt"> <span data-i18n="gsalt"></span></label>
-        <label class="chk"><input type="checkbox" name="gcaf"> <span data-i18n="gcaf"></span></label>
         <label class="chk"><input type="checkbox" name="halal"> <span data-i18n="showHalal"></span></label>
         <label class="chk"><input type="checkbox" name="boycott"> <span data-i18n="showBoycott"></span></label>
       </div>
+      <div class="full cond"><b data-i18n="condT"></b><p class="mini" style="margin:2px 0 8px" data-i18n="condD"></p><div class="chips" id="condChips"></div>
+        <button class="btn ghost" id="condOpen" type="button" style="width:100%;margin-top:10px"></button></div>
       <label class="full"><span data-i18n="bmin"></span><select name="bmin"><option value="3" data-i18n="bmin3"></option><option value="2" data-i18n="bmin2"></option><option value="1" data-i18n="bmin1"></option></select></label>
     </form>
     <div class="note" id="limitNote"></div>
@@ -393,6 +401,8 @@ const post=(url,body)=>fetch(url,{method:'POST',headers:Object.assign({'content-
 
 const navLang=(navigator.language||'en').slice(0,2);
 let profile=Object.assign({lang:['ar','ms'].includes(navLang)?navLang:'en',country:'om',age:'teen',sex:'',gsugar:true,gsalt:false,gcaf:true,halal:true,boycott:true,bmin:'2'},store.get('sc_profile',{}));
+if(!Array.isArray(profile.conds))profile.conds=['gsugar','gsalt','gcaf'].filter(k=>profile[k]);
+const syncGoals=()=>{for(const k of ['gsugar','gsalt','gcaf'])profile[k]=profile.conds.includes(k)};syncGoals();
 let hist=store.get('sc_history',[]);
 let imgOrig=null,show100=false,aiOn=true,aiAvail=true,appOpen=true,webOn=false,imgBlob=null,busy=false,last=null,scanner=null;
 const DEV=(()=>{let d=store.get('sc_dev','');if(!/^[a-f0-9]{16,32}$/.test(d)){try{d=[...crypto.getRandomValues(new Uint8Array(12))].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){d=(Date.now().toString(16)+Math.random().toString(16).slice(2)).replace(/[^a-f0-9]/g,'').slice(0,24).padEnd(16,'0')}store.set('sc_dev',d)}return d})();
@@ -428,14 +438,15 @@ const known=pr=>['sugar','fat','sat','salt'].filter(k=>pr.per100&&pr.per100[k]!=
 
 function score(pr,p){
   const n=pr.per100,d=pr.isDrink,L=limits(p);let s=100;const lv={};
-  for(const k of ['sugar','fat','sat','salt']){lv[k]=lvl(k,n[k],d);if(lv[k]>0)s-=PEN[k][lv[k]]}
+  const whole=!!pr.wholeFood;   // fresh fruit, plain dates, plain nuts: natural sugar / nut oils aren't "added"
+  for(const k of ['sugar','fat','sat','salt']){lv[k]=lvl(k,n[k],d);if(whole&&(k==='sugar'||k==='fat'))lv[k]=Math.min(lv[k],0);if(lv[k]>0)s-=PEN[k][lv[k]]}
   const sv=pr.serving;const pct=(k,ref)=>n[k]!=null&&sv?Math.round(n[k]*sv/100/ref*100):null;
   const sugPct=pct('sugar',L.sugar),saltPct=pct('salt',L.salt),satPct=pct('sat',L.sat),kcalPct=pct('kcal',L.kcal),fatPct=pct('fat',L.fat);
-  if(sugPct!=null){if(sugPct>100)s-=30;else if(sugPct>50)s-=20;else if(sugPct>25)s-=10}
+  if(sugPct!=null&&!whole){if(sugPct>100)s-=30;else if(sugPct>50)s-=20;else if(sugPct>25)s-=10}
   if(satPct!=null){if(satPct>50)s-=10;else if(satPct>25)s-=5}
   if(saltPct!=null){if(saltPct>50)s-=10;else if(saltPct>25)s-=5}
   if(kcalPct!=null&&kcalPct>25)s-=5;
-  if(!d&&n.kcal!=null&&n.kcal>400)s-=10;
+  if(!d&&n.kcal!=null&&n.kcal>400&&!whole)s-=10;
   if(n.fibre!=null&&n.fibre>=3)s+=5;if(n.protein!=null&&n.protein>=8)s+=5;
   const ing=(pr.ingredients||'').toLowerCase();
   const adds=(pr.additives||[]).map(x=>String(x).toUpperCase().replace(/[^A-Z0-9]/g,''));
@@ -455,7 +466,7 @@ function score(pr,p){
   const f1=x=>x==null?'':(x>=10?Math.round(x):Math.round(x*10)/10);
   const pctB=(k,ref)=>amt(k)==null?'':Math.round(amt(k)/ref*100);
   const short=[],long=[],good=[];
-  const sugarHigh=lv.sugar===2||(sugPct!=null&&sugPct>25);
+  const sugarHigh=!whole&&(lv.sugar===2||(sugPct!=null&&sugPct>25));
   const saltHigh=lv.salt===2||(saltPct!=null&&saltPct>25);
   if(d&&caf>=15&&young)short.push(tv('fx_energy_young',seed));
   /* a "right now" number line only when the amount actually eaten is a real share of the day */
@@ -463,7 +474,7 @@ function score(pr,p){
   if(saltHigh){if(!sv||(saltPct!=null&&saltPct>=15))short.push(tv('fx_salt_now',seed+2,{g:f1(amt('salt')),p:pctB('salt',L.salt),in:inTx}));long.push(tv('fx_salt_often',seed+3))}
   if(lv.sat===2)long.push(tv('fx_sat_often',seed+4,{g:f1(amt('sat')),p:pctB('sat',L.sat),in:inTx}));
   else if(lv.fat===2)long.push(tv('fx_fat_often',seed+5,{g:f1(amt('fat')),in:inTx}));
-  const kHigh=(!d&&n.kcal!=null&&n.kcal>400)||(kcalPct!=null&&kcalPct>25);
+  const kHigh=(!d&&n.kcal!=null&&n.kcal>400&&!whole)||(kcalPct!=null&&kcalPct>25);
   if(kHigh&&n.kcal!=null){const k=Math.round(amt('kcal'));short.push(tv('fx_kcal_now',seed+6,{k,min:Math.max(5,Math.round(k/5/5)*5),pk:Math.round(k/20),in:inTx}));if(long.length<2)long.push(tv('fx_kcal_often',seed+7))}
   if(caf>0){const mg=pr.caffeine!=null&&pr.caffeine>0?Math.round(pr.caffeine*base/100):null;
     short.push(young?(mg?tv('fx_caf_young',seed+8,{mg,in:inTx}):tv('fx_caf_young_nomg',seed+8)):(mg?tv('fx_caf_adult',seed+8,{mg,in:inTx}):tv('fx_caf_adult',1)))}
@@ -471,12 +482,48 @@ function score(pr,p){
   if(sweet)long.push(tv('fx_sweet',seed+9));
   if(n.fibre!=null&&n.fibre>=3&&amt('fibre')>=2)good.push(tv('good_fibre',seed+10,{g:f1(amt('fibre')),in:inTx}));
   if(n.protein!=null&&n.protein>=8&&amt('protein')>=5)good.push(tv('good_protein',seed+11,{g:f1(amt('protein')),in:inTx}));
+  if(whole&&n.sugar!=null&&n.sugar>=5)good.unshift(tv('good_whole',seed+15));
   if(band===0&&!good.length&&lv.sugar<=0&&lv.salt<=0)good.push(tv('good_low',seed+12));
   if(!short.length)short.push(tv('short_none',seed+13,{w:tPlain(pr.portionType==='serving'?'wServing':'wPack')}));
   if(!long.length)long.push(tv(band===2?'long_red':'long_ok',seed+14));
   else if(band===2&&long.length<3)long.push(tv('long_red',seed+14));
   short.splice(3);long.splice(3);
-  return{s,band,lv,sugPct,saltPct,satPct,kcalPct,fatPct,short,long,good,L};
+  return{s,band,lv,sugPct,saltPct,satPct,kcalPct,fatPct,short,long,good,L,caf,colours,inTx,amt,f1,whole};
+}
+
+/* ===== for you: allergies, conditions, diet, goals (checked on the phone only) ===== */
+function forYou(pr,r){
+  const sel=(window.SC_CONDITIONS||[]).filter(c=>profile.conds.includes(c.id));if(!sel.length)return null;
+  const ing=(pr.ingredients||'').toLowerCase();const sv=pr.serving;
+  const groups=new Map();   // same message for several choices = one line
+  const add=(l,key,vars,nm)=>{const id=key+'|'+JSON.stringify(vars);if(!groups.has(id))groups.set(id,{l,key,vars,names:[]});const g=groups.get(id);if(nm&&!g.names.includes(nm))g.names.push(nm)};
+  const DIAB=['diabetes1','diabetes2','prediabetes'];
+  for(const c of sel){const nm=condName(c);
+    if(c.t){if(!ing.trim()){add(-1,'fy_noIng',{},nm);continue}
+      const f=c.t.filter(w=>has(ing,w));if(f.length)add(2,'fy_has',{x:[...new Set(f)].slice(0,4).join(', ')},nm);else add(0,'fy_clear',{},nm);continue}
+    for(const k of (c.n||[])){
+      if(k==='sugar'&&pr.per100.sugar!=null){
+        if(r.whole){if(DIAB.includes(c.id)&&pr.per100.sugar>=5)add(1,'fy_sugarNat',{g:r.f1(r.amt('sugar')),in:r.inTx},nm);else add(0,'fy_ok',{},nm)}
+        else{const lv=r.lv.sugar;const big=r.sugPct!=null&&r.sugPct>=25;if(lv===2||big)add(2,'fy_sugar2',{g:r.f1(r.amt('sugar')),in:r.inTx},nm);else if(lv===1)add(1,'fy_sugar1',{g:r.f1(r.amt('sugar')),in:r.inTx},nm);else add(0,'fy_ok',{},nm)}}
+      if(k==='salt'&&pr.per100.salt!=null){const lv=r.lv.salt;const big=r.saltPct!=null&&r.saltPct>=15;const pc=r.amt('salt')==null?'':Math.round(r.amt('salt')/5*100);if(lv===2||big)add(2,'fy_salt2',{p:pc,in:r.inTx},nm);else if(lv===1)add(1,'fy_salt1',{p:pc,in:r.inTx},nm);else add(0,'fy_ok',{},nm)}
+      if(k==='sat'&&pr.per100.sat!=null){const lv=r.lv.sat;if(lv===2)add(2,'fy_sat2',{},nm);else if(lv===1)add(1,'fy_sat1',{},nm);else add(0,'fy_ok',{},nm)}
+      if(k==='caffeine200'){if(r.caf>0){const mg=pr.caffeine!=null&&pr.caffeine>0?Math.round(pr.caffeine*(sv||100)/100):null;add(mg!=null&&mg>=100?2:1,mg?'fy_caf200':'fy_caf200nomg',mg?{mg,in:r.inTx}:{},nm)}else add(0,'fy_ok',{},nm)}
+      if(k==='caffeine'){if(r.caf>0)add(1,'fy_caf',{},nm);else add(0,'fy_ok',{},nm)}
+      if(k==='colours'){if(r.colours.length)add(1,'fy_colours',{x:r.colours.join(', ')},nm);else add(0,'fy_ok',{},nm)}
+      if(k==='kcal'&&pr.per100.kcal!=null){if(r.kcalPct!=null&&r.kcalPct>=15)add(1,'fy_kcal',{k:Math.round(r.amt('kcal')),in:r.inTx},nm);else add(0,'fy_ok',{},nm)}
+    }
+    if(c.note==='kidney')add(1,'fy_kidney',{},nm);
+  }
+  // a choice that got a warning doesn't also get "nothing to worry about"
+  const warned=new Set([...groups.values()].filter(g=>g.l>0).flatMap(g=>g.names));
+  const sep=profile.lang==='ar'?'، ':', ';
+  const rows=[];
+  for(const g of groups.values()){
+    const names=g.key==='fy_ok'?g.names.filter(n=>!warned.has(n)):g.names;if(!names.length&&g.key==='fy_ok')continue;
+    rows.push({l:g.l,tx:t(g.key,Object.assign({},g.vars,{c:names.join(sep)}))});
+  }
+  rows.sort((a,b)=>b.l-a.l);
+  return rows;
 }
 
 /* ===== halal ===== */
@@ -531,7 +578,7 @@ function renderDanger(pr){
   $('#result').innerHTML=`<article class="tag danger" role="alert">
    <div class="dhd"><div class="warn"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17.5v.5"/></svg></div>
     <div><h2>${t(med?'medTitle':'dangerTitle')}</h2><p>${esc(pr.name)}${pr.brand&&!String(pr.name).toLowerCase().includes(String(pr.brand).toLowerCase())?' · '+esc(pr.brand):''}</p></div><div class="zero">0%</div></div>
-   <div class="blk" style="border-top:0"><p class="never">${med?t('medNever'):t('dangerNever')}</p>${pr.plain?`<p class="mini" style="margin:0 0 10px">${esc(pr.plain)}</p>`:''}
+   <div class="blk" style="border-top:0">${(()=>{if(!med)return '';const m=(window.SC_MEDS||[]).find(e=>e.terms.some(w=>has(`${pr.name} ${pr.brand}`,w)));return m?`<p style="margin:0 0 10px;font-size:16px;font-weight:600">${esc(m[profile.lang]||m.en)}</p>`:''})()}<p class="never">${med?t('medNever'):t('dangerNever')}</p>${pr.plain?`<p class="mini" style="margin:0 0 10px">${esc(pr.plain)}</p>`:''}
     ${med?'':`<h3>${t('dangerWhat')}</h3><ul class="dlist">${risks.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`}</div>
    <div class="blk"><div class="help"><h3>${t(med?'medTitle':'dangerHelp')}</h3>${helpBits}<p class="mini" style="margin:10px 0 0" dir="ltr">Oman 9999 · Malaysia 999</p></div>${footer()}</div>
   </article>`;
@@ -574,12 +621,14 @@ function render(pr){
   const src=pr.source;
   const chips=[`<span class="chip${src==='knowledge'?' warn':src==='verified'?' ok':''}">${t('src_'+src)}</span>`];
   if(src==='knowledge'&&pr.confidence)chips.push(`<span class="chip warn">${t('conf',{c:tPlain('c_'+pr.confidence)})}</span>`);
+  if(r.whole)chips.push(`<span class="chip ok">${t('wholeChip')}</span>`);
   if(pr.barcode)chips.push(`<span class="chip" dir="ltr">${esc(pr.barcode)}</span>`);
   const shops=shopsFor();
   const wtb=pr.swap&&pr.swap.name?(shops.length?`<div class="wtb"><span>${t('findOn')}</span>${shops.map((s,i)=>`<button class="shop" type="button" data-shop="${i}">${esc(s.name)}</button>`).join('')}</div><p class="mini" id="wtbMsg" style="margin:6px 0 0"></p>`:(profile.country==='my'?`<p class="mini" style="margin:8px 0 0">${t('wtbSoon')}</p>`:'')):'';
   $('#result').innerHTML=`<article class="tag b${r.band}">
    <div class="tag-hd">${ring(r.s,r.band)}<div><div class="verdict" style="background:${COL[r.band]}">${t('verd'+r.band)}</div><h2 style="font-size:20px;font-weight:800;margin-top:8px">${esc(pr.name)}</h2>${pr.brand?`<div class="mini">${esc(pr.brand)}</div>`:''}${pr.plain?`<p style="margin:6px 0 0;font-size:15px">${esc(pr.plain)}</p>`:''}<div class="chips">${chips.join('')}</div></div></div>
    ${stickRow({l:r.band,t:r.s+'%'})}
+   ${(()=>{const fy=forYou(pr,r);return fy&&fy.length?`<div class="blk" style="border-top:0;padding-top:0"><div class="fy"><h3 style="font-size:16px;margin-bottom:4px">${t('forYou')}</h3><ul>${fy.map(x=>`<li><i style="background:${x.l<0?'var(--gr)':COL[x.l]}"></i><span>${x.tx}</span></li>`).join('')}</ul><p class="mini" style="margin:8px 0 0">${t('fyNote')}</p></div></div>`:''})()}
    <div class="blk"><div class="bh"><h3>${head}</h3>${toggle}</div>${bars}<p class="mini" style="margin:8px 0 0">${perPortion?t('dailyNote',{s:r.L.sugar}):(hasPortion?t('colourNote',{u:unit}):t('noPortion',{u:unit}))}</p>${src==='knowledge'?`<p class="mini" style="margin:6px 0 0">${t('estNote')}</p>`:''}</div>
    <div class="blk"><h3>${t('effects')}</h3><div class="fx"><div class="now"><h4><span aria-hidden="true">⚡</span>${t('now')}</h4><ul>${r.short.map(x=>`<li>${x}</li>`).join('')}</ul></div><div class="often"><h4><span aria-hidden="true">📅</span>${t('often')}</h4><ul>${r.long.map(x=>`<li>${x}</li>`).join('')}</ul></div></div>${r.good.length?`<p class="good">✓ ${r.good.join(' ')}</p>`:''}</div>
    ${pr.swap&&pr.swap.name&&r.band>0?`<div class="blk"><div class="swap"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="17" fill="var(--g)"/><path d="M10 14h12l-3-3M24 20H12l3 3" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>${t('swapIt',{n:pr.swap.name})}</b><div style="font-size:14px">${esc(pr.swap.why)}</div></div></div>${wtb}</div>`:''}
@@ -671,7 +720,7 @@ function errText(e){
   return t('e_generic');
 }
 const COUNTRY={om:'Oman',my:'Malaysia'};
-function keysSpec(){return `{"found":boolean,"kind":"food"|"drink"|"not_edible"|"medicine","hazard":"cleaner"|"detergent"|"insecticide"|"fuel"|"battery"|"silica"|"tobacco"|"personal_care"|"other"|null (only when kind is not_edible),"name":string (product name with flavour/variant, as printed),"brand":string,"parentCompany":string (company that owns the brand in ${COUNTRY[profile.country]}),"barcode":string|null (digits only, if a barcode number is readable in the photo),"isDrink":boolean,"pack":number|null (net weight or volume of the whole pack in g or ml, as printed on the pack; if not visible, the usual pack size for this product),"servingSize":number|null (one serving in g or ml if the label states a serving size, else null),"per100":{"kcal":number|null,"sugar":number|null,"fat":number|null,"sat":number|null,"salt":number|null,"fibre":number|null,"protein":number|null},"numbersFrom":"label"|"knowledge","confidence":"high"|"medium"|"low","ingredients":string (comma-separated, lower case, English),"additives":string[] (E-numbers),"caffeine":number|null (mg per 100 g/ml),"halalLogoSeen":boolean|null (true only if a halal logo is visible in the photo),"plain":string (in ${LANGNAME[profile.lang]}, under 20 words: what this snack mostly is, in plain words a 14-year-old gets),"swap":{"name":string (a real product name as sold),"why":string (in ${LANGNAME[profile.lang]}, under 14 plain words)} (a healthier snack of the same kind that is commonly sold in ${COUNTRY[profile.country]} supermarkets${profile.country==='om'?' such as Lulu and on Talabat':''}),"pick":number|null}`}
+function keysSpec(){return `{"found":boolean,"kind":"food"|"drink"|"not_edible"|"medicine","wholeFood":boolean (true ONLY for unprocessed fresh fruit or vegetables, plain dates, plain dried fruit with nothing added, plain nuts or seeds, plain unsweetened milk, laban or yogurt; false for anything with added sugar, coating, syrup, chocolate, or for sweets like halwa),"hazard":"cleaner"|"detergent"|"insecticide"|"fuel"|"battery"|"silica"|"tobacco"|"personal_care"|"other"|null (only when kind is not_edible),"name":string (product name with flavour/variant, as printed),"brand":string,"parentCompany":string (company that owns the brand in ${COUNTRY[profile.country]}),"barcode":string|null (digits only, if a barcode number is readable in the photo),"isDrink":boolean,"pack":number|null (net weight or volume of the whole pack in g or ml, as printed on the pack; if not visible, the usual pack size for this product),"servingSize":number|null (one serving in g or ml if the label states a serving size, else null),"per100":{"kcal":number|null,"sugar":number|null,"fat":number|null,"sat":number|null,"salt":number|null,"fibre":number|null,"protein":number|null},"numbersFrom":"label"|"knowledge","confidence":"high"|"medium"|"low","ingredients":string (comma-separated, lower case, English),"additives":string[] (E-numbers),"caffeine":number|null (mg per 100 g/ml),"halalLogoSeen":boolean|null (true only if a halal logo is visible in the photo),"plain":string (in ${LANGNAME[profile.lang]}, under 20 words: what this snack mostly is, in plain words a 14-year-old gets),"swap":{"name":string (a real product name as sold),"why":string (in ${LANGNAME[profile.lang]}, under 14 plain words)} (a healthier snack of the same kind that is commonly sold in ${COUNTRY[profile.country]} supermarkets${profile.country==='om'?' such as Lulu and on Talabat':''}),"pick":number|null}`}
 const RULES=`Rules:
 - Values per 100 g (or 100 ml for drinks). Salt, not sodium (salt = sodium x 2.5).
 - If the label only gives values per serving, convert them to per 100 g using the serving size.
@@ -680,6 +729,7 @@ const RULES=`Rules:
 - Use null only for a value you truly cannot know. Set found false only if you cannot tell what product it is.
 - SAFETY FIRST: if the item is NOT food or drink (for example Dettol, bleach, Clorox, dish soap, laundry detergent, soap, shampoo, perfume, cosmetics, hand sanitiser, insect spray, fuel, glue, batteries, silica gel packets, cigarettes or vapes), set kind "not_edible", choose the closest hazard, fill name and brand, set per100 values to null and swap to null. Never give a nutrition score to something that isn't food.
 - Medicines and pills: kind "medicine". Real foods and drinks: kind "food" or "drink".
+- Fresh and traditional foods count too: fruit, dates (Khalas, Khenaizi, Fard, Medjool...), Omani halwa, luqaimat, Arabic coffee (qahwa), karak tea, home-style sweets. Identify them and give typical values per 100 g or 100 ml. For loose items with no pack, set pack to one typical portion (for example 1 banana about 120 g, 3 dates about 25 g, one small cup of qahwa about 60 ml, one piece of halwa about 30 g).
 - The app is used in Oman, the Gulf and Malaysia. Know local and regional brands well (for example: ${(window.SC_CATALOG||[]).slice(0,70).join(', ')}).
 - Return ONLY the JSON object, nothing else.`;
 async function aiIdentify(text,blob,cands){
@@ -724,10 +774,12 @@ function fromOFF(p){
   return{name:(p.product_name_en||p.product_name||'Unknown product').slice(0,90),brand:String(p.brands||'').split(',')[0].trim(),parentCompany:p.brand_owner||'',isDrink,...por,
     per100:{kcal:g('energy-kcal_100g'),sugar:g('sugars_100g'),fat:g('fat_100g'),sat:g('saturated-fat_100g'),salt,fibre:g('fiber_100g'),protein:g('proteins_100g')},
     ingredients:String(p.ingredients_text_en||p.ingredients_text||'').toLowerCase(),additives:(p.additives_tags||[]).map(x=>x.replace(/^[a-z]+:/,'').toUpperCase()),
-    caffeine:null,halalLabel:(p.labels_tags||[]).some(x=>/halal/.test(x)),halalLogoSeen:null,source:'database',barcode:p.code||'',plain:'',swap:null};
+    caffeine:null,halalLabel:(p.labels_tags||[]).some(x=>/halal/.test(x)),wholeFood:tags.some(x=>WHOLE_TAGS.test(x))&&!tags.some(x=>/juice|nectar|bar|biscuit|cake|chocolate|candied|confection|sweetened|snack/.test(x))&&!PROCESSED.test(String(p.product_name_en||p.product_name||'')),halalLogoSeen:null,source:'database',barcode:p.code||'',plain:'',swap:null};
 }
 async function offBarcode(code){const j=await getJ(`${OFF}/api/v2/product/${encodeURIComponent(code)}.json?fields=${OFF_FIELDS}`);return j&&j.status===1&&j.product?fromOFF(Object.assign({code},j.product)):null}
 const OFF_COUNTRY={om:'oman',my:'malaysia'};
+const PROCESSED=/maamoul|ma'amoul|cake|bar\b|chocolate|coated|halwa|halva|biscuit|cookie|juice|nectar|candy|candied|sweetened|syrup|paste|chips|crisps|ice cream|jam|spread|honey roasted|caramel|stuffed/i;
+const WHOLE_TAGS=/^en:(fresh-fruits|fruits|dates|dried-fruits|nuts|unsalted-nuts|shelled-nuts|fresh-vegetables|vegetables|bananas|apples|oranges|mangoes|grapes|pomegranates)$/;
 async function offSearch(q){
   const base=`${OFF}/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=6&fields=${OFF_FIELDS}`;
   const c=OFF_COUNTRY[profile.country];
@@ -753,6 +805,7 @@ function fromAI(v,blob){
     ingredients:String(v.ingredients||'').toLowerCase(),additives:Array.isArray(v.additives)?v.additives.slice(0,30).map(String):[],caffeine:num(v.caffeine),
     halalLogoSeen:v.halalLogoSeen===true?true:v.halalLogoSeen===false?false:null,halalLabel:null,...portionOf(num(v.pack),num(v.servingSize)),
     kind:['food','drink','not_edible','medicine'].includes(v.kind)?v.kind:'food',hazard:HAZ.includes(v.hazard)?v.hazard:null,
+    wholeFood:v.wholeFood===true&&!PROCESSED.test(String(v.name||'')),
     source:v.numbersFrom==='label'&&blob?'label':'knowledge',confidence:['high','medium','low'].includes(v.confidence)?v.confidence:'medium',
     barcode:/^\d{8,14}$/.test(String(v.barcode||''))?String(v.barcode):'',plain:String(v.plain||'').slice(0,160),swap:v.swap&&typeof v.swap==='object'&&v.swap.name?{name:String(v.swap.name).slice(0,60),why:String(v.swap.why||'').slice(0,120)}:null};
 }
@@ -766,7 +819,7 @@ async function dbSave(pr,aliases){
   if(!['database','label','knowledge','saved','verified'].includes(pr.source))return;
   const origin=['saved','verified'].includes(pr.source)?(pr.origin||'database'):pr.source;
   const text=pr.plain||pr.swap?{[profile.lang]:{plain:pr.plain||'',swap:pr.swap||null}}:{};
-  try{const r=await post('/api/product',{barcode:pr.barcode||'',aliases:(aliases||[]).filter(Boolean),product:{name:pr.name,brand:pr.brand,parentCompany:pr.parentCompany,isDrink:pr.isDrink,serving:pr.serving,pack:pr.pack,portionType:pr.portionType,per100:pr.per100,ingredients:pr.ingredients,additives:pr.additives,caffeine:pr.caffeine,halalLogoSeen:pr.halalLogoSeen,halalLabel:pr.halalLabel,confidence:pr.confidence,origin,text}});
+  try{const r=await post('/api/product',{barcode:pr.barcode||'',aliases:(aliases||[]).filter(Boolean),product:{name:pr.name,brand:pr.brand,parentCompany:pr.parentCompany,isDrink:pr.isDrink,serving:pr.serving,pack:pr.pack,portionType:pr.portionType,per100:pr.per100,ingredients:pr.ingredients,additives:pr.additives,caffeine:pr.caffeine,halalLogoSeen:pr.halalLogoSeen,halalLabel:pr.halalLabel,confidence:pr.confidence,wholeFood:!!pr.wholeFood,origin,text}});
     const j=await r.json().catch(()=>({}));if(j.key)pr.key=j.key}catch(e){}
 }
 
@@ -947,7 +1000,20 @@ async function shareWeek(){
 }
 
 /* ===== me ===== */
-function loadMe(){const f=$('#meForm');for(const k of ['lang','country','age','sex','bmin'])f[k].value=profile[k];for(const k of ['gsugar','gsalt','gcaf','halal','boycott'])f[k].checked=!!profile[k];noteMe()}
+function loadMe(){const f=$('#meForm');for(const k of ['lang','country','age','sex','bmin'])f[k].value=profile[k];for(const k of ['halal','boycott'])f[k].checked=!!profile[k];noteMe();condChips()}
+/* health & diet: stays on this phone only */
+const COND=()=>window.SC_CONDITIONS||[];
+const condName=c=>c[profile.lang]||c.en;
+function condChips(){const sel=COND().filter(c=>profile.conds.includes(c.id));
+  $('#condChips').innerHTML=sel.length?sel.map(c=>`<span class="chip ok">${esc(condName(c))}</span>`).join(''):`<span class="mini">${t('condNone')}</span>`;
+  $('#condOpen').textContent=sel.length?`${tPlain('condBtn')} · ${t('condCount',{n:sel.length})} ▾`:`${tPlain('condBtn')} ▾`}
+function condList(q){q=String(q||'').trim().toLowerCase();
+  const hit=c=>!q||[c.en,c.ar,c.ms].some(x=>String(x).toLowerCase().includes(q));
+  const html=['allergy','health','diet','goal'].map(g=>{const items=COND().filter(c=>c.g===g&&hit(c));if(!items.length)return '';
+    return `<h4>${t('g_'+g)}</h4>`+items.map(c=>`<label class="chk"><input type="checkbox" data-cond="${esc(c.id)}"${profile.conds.includes(c.id)?' checked':''}> <span>${esc(condName(c))}</span></label>`).join('')}).join('');
+  $('#condList').innerHTML=html||`<p class="mini">${t('condNoHit')}</p>`}
+function condSheet(){openSheet(`<h2 id="sheetTitle">${t('condT')}</h2><p class="mini" style="margin:0">${t('condD')}</p><input class="csearch" id="condQ" type="search" placeholder="${esc(tPlain('condSearch'))}" autocomplete="off"><div class="clist" id="condList"></div><button class="btn" id="condDone" type="button" style="width:100%;margin-top:14px">${t('condDone')}</button>`);condList('')}
+function setCond(id,on){const s=new Set(profile.conds);on?s.add(id):s.delete(id);profile.conds=COND().map(c=>c.id).filter(x=>s.has(x));syncGoals();store.set('sc_profile',profile);condChips();if(last&&!last.danger)render(last.pr)}
 function noteMe(){const L=limits(profile);const src=profile.age==='adult'?(profile.sex==='male'?'srcMen':profile.sex==='female'?'srcWomen':'srcWho'):'srcKids';$('#limitNote').innerHTML=t('limit',{s:L.sugar,t:Math.round(L.sugar/4),src:tPlain(src)})}
 function drawQR(){try{const url=location.href.split('#')[0];const q=qrcode(0,'M');q.addData(url);q.make();$('#qr').innerHTML=q.createSvgTag({cellSize:6,margin:2,scalable:true});$('#qrUrl').textContent=url}catch(e){$('#qr').style.display='none'}}
 let deferredInstall=null;
@@ -1090,14 +1156,17 @@ $('#result').addEventListener('click',async e=>{
   hist.unshift({t:Date.now(),name:last.pr.name,s:last.r.s,band:last.r.band,bought:b.dataset.pick==='1'});hist=hist.slice(0,400);store.set('sc_history',hist);
   b.parentElement.innerHTML=`<p style="margin:0;font-weight:500">${b.dataset.pick==='1'?(last.r.band===0?t('logNice'):t('logSwap')):t('logBack')}</p>`;
 });
-$('#sheetBody').addEventListener('click',e=>{if(e.target.closest('#liveBtn'))liveCheck();if(e.target.closest('#flagSend'))sendFlag()});
+$('#sheetBody').addEventListener('click',e=>{if(e.target.closest('#liveBtn'))liveCheck();if(e.target.closest('#flagSend'))sendFlag();if(e.target.closest('#condDone'))closeSheet()});
+$('#sheetBody').addEventListener('change',e=>{const c=e.target.closest('[data-cond]');if(c)setCond(c.dataset.cond,c.checked)});
+$('#sheetBody').addEventListener('input',e=>{if(e.target.id==='condQ')condList(e.target.value)});
+$('#condOpen').addEventListener('click',condSheet);
 $('#sheetBody').addEventListener('submit',async e=>{if(e.target.id==='edForm'){e.preventDefault();saveEditor(e.target)}
   if(e.target.id==='ownerForm'){e.preventDefault();const i=$('#ownerPinIn');const ok=await ownerLogin(i.value.trim(),$('#ownerMsg'));i.value='';if(ok){closeSheet();$('#ownerBox').scrollIntoView({behavior:'smooth',block:'start'})}}});
 $('#sheetClose').addEventListener('click',closeSheet);$('#sheetBg').addEventListener('click',closeSheet);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSheet();closeScanner()}});
 $('#clear').addEventListener('click',()=>{hist=[];store.set('sc_history',hist);week()});
 $('#shareWeek').addEventListener('click',shareWeek);
-$('#meForm').addEventListener('change',()=>{const f=$('#meForm');const oldLang=profile.lang;profile={lang:f.lang.value,country:f.country.value,age:f.age.value,sex:f.sex.value,gsugar:f.gsugar.checked,gsalt:f.gsalt.checked,gcaf:f.gcaf.checked,halal:f.halal.checked,boycott:f.boycott.checked,bmin:f.bmin.value};store.set('sc_profile',profile);if(profile.lang!==oldLang){applyLang();installInfo()}noteMe();if(last){const pr=last.pr;if(profile.lang!==oldLang&&pr.key){dbGet({key:pr.key}).then(res=>{if(res){const np=fromDb(res);render(np);enrich(np)}})}else render(pr)}});
+$('#meForm').addEventListener('change',()=>{const f=$('#meForm');const oldLang=profile.lang;profile=Object.assign({},profile,{lang:f.lang.value,country:f.country.value,age:f.age.value,sex:f.sex.value,halal:f.halal.checked,boycott:f.boycott.checked,bmin:f.bmin.value});syncGoals();store.set('sc_profile',profile);if(profile.lang!==oldLang){applyLang();installInfo();condChips()}noteMe();if(last){const pr=last.pr;if(profile.lang!==oldLang&&pr.key){dbGet({key:pr.key}).then(res=>{if(res){const np=fromDb(res);render(np);enrich(np)}})}else render(pr)}});
 $('#installBtn').addEventListener('click',async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice.catch(()=>{});deferredInstall=null;$('#installBtn').style.display='none';installInfo()});
 $('#resumeBtn').addEventListener('click',()=>owner(true));$('#pauseBtn').addEventListener('click',()=>owner(false));
 /* paused screen: the owner button only opens a PIN box; nothing unlocks until the server accepts the PIN */

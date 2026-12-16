@@ -612,6 +612,7 @@ def clean_product(p):
            "halalLogoSeen": p.get("halalLogoSeen") if p.get("halalLogoSeen") in (True, False) else None,
            "halalLabel": p.get("halalLabel") if p.get("halalLabel") in (True, False) else None,
            "confidence": p.get("confidence") if p.get("confidence") in ("high", "medium", "low") else None,
+           "wholeFood": bool(p.get("wholeFood")),
            "origin": p.get("origin") if p.get("origin") in RANK else "knowledge"}
     text = {}
     for lang, tx in (p.get("text") or {}).items() if isinstance(p.get("text"), dict) else []:

@@ -80,6 +80,9 @@ Every push to `main` goes live on its own. Open the link → **Me** shows the QR
 - Effects use the product's own numbers and are worded differently for different products (variants in static/i18n.js).
 
 ## Features
+- Health & diet (Me tab): searchable list of 30 allergies, conditions, diets and goals. Saved only on the phone, never sent to the server or the AI. Each result gets a "For you" box (e.g. "Contains peanuts: not suitable for peanut allergy")
+- Fresh and traditional foods: dates, fruit, nuts are scored fairly (natural sugar isn't treated as added sugar); halwa, luqaimat, qahwa, karak are recognised
+- Medicines: a "not a snack" card that says what common medicines are (paracetamol, ibuprofen, aspirin, antibiotics, antihistamines)
 - Danger alerts for anything that isn't food, including non-food barcodes (looked up in Open Beauty Facts and Open Products Facts)
 - Knows far more products: Snack Check database → Open Food Facts (millions of products, Oman/Malaysia first) → AI (knows Gulf brands) → reading the label
 - Boycott: brand-to-company links (e.g. Arwa → Coca-Cola, Sting/7Up/Aquafina → PepsiCo, Rani/Barbican → Aujan, half owned by Coca-Cola), "Gulf brand" for local brands, "Not listed" with the lists we checked, and "Brand unclear" only when the brand truly can't be read
