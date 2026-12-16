@@ -320,7 +320,7 @@ ms: {
 /* ===== v2: danger alerts, smarter effects, boycott wording (arrays = variants, picked per product) ===== */
 Object.assign(window.SC_I18N.en, {
   tagline: "Healthy? Halal? Boycott? Know in one scan.", qPh: "e.g. Oman Chips, Red Bull",
-  heroHi: "What are you snacking on?", snapSub: "Front or back of the pack",
+  heroHi: "What are you snacking on?", snapSub: "Photo of any snack or drink",
   inPack: "in this pack", inServing: "in one serving", in100: "in 100 {u}",
   fx_sugar_now: ["About {tsp} teaspoons of sugar {in}: {p}% of your daily limit.", "{g} g of sugar {in}. Expect an energy spike, then a slump about an hour later.", "{in}: {tsp} teaspoons of sugar, which is {p}% of your daily max in one go."],
   fx_sugar_often: ["Sugar this often feeds the mouth bacteria that cause tooth decay.", "Regular high-sugar snacks are linked to weight gain and type 2 diabetes later in life.", "Having sweet things every day trains your taste buds to want even more sugar."],
@@ -365,7 +365,7 @@ Object.assign(window.SC_I18N.en, {
 });
 Object.assign(window.SC_I18N.ar, {
   tagline: "صحي؟ حلال؟ مقاطَع؟ اعرف بمسحة واحدة.", qPh: "مثل: عُمان شيبس، ريد بُل",
-  heroHi: "ماذا ستأكل اليوم؟", snapSub: "واجهة العبوة أو خلفها",
+  heroHi: "ماذا ستأكل اليوم؟", snapSub: "صوّر أي سناك أو مشروب",
   inPack: "في هذه العبوة", inServing: "في الحصة الواحدة", in100: "في كل 100 {u}",
   fx_sugar_now: ["نحو {tsp} ملاعق صغيرة من السكر {in}: أي {p}% من حدّك اليومي.", "{g} غ سكر {in}. طاقة سريعة ثم هبوط بعد ساعة تقريباً.", "{in}: {tsp} ملاعق صغيرة من السكر، أي {p}% من حدّك اليومي دفعة واحدة."],
   fx_sugar_often: ["السكر بهذا التكرار يغذّي البكتيريا التي تسبب تسوس الأسنان.", "السناكات العالية بالسكر باستمرار ترتبط بزيادة الوزن والسكري من النوع الثاني لاحقاً.", "الحلويات كل يوم تعوّد لسانك على طلب سكر أكثر."],
@@ -410,7 +410,7 @@ Object.assign(window.SC_I18N.ar, {
 });
 Object.assign(window.SC_I18N.ms, {
   tagline: "Sihat? Halal? Diboikot? Tahu dengan satu imbasan.", qPh: "cth. Oman Chips, Milo",
-  heroHi: "Nak snek apa hari ini?", snapSub: "Depan atau belakang pek",
+  heroHi: "Nak snek apa hari ini?", snapSub: "Gambar apa-apa snek atau minuman",
   inPack: "dalam pek ini", inServing: "dalam satu hidangan", in100: "dalam 100 {u}",
   fx_sugar_now: ["Kira-kira {tsp} sudu teh gula {in}: {p}% daripada had harian anda.", "{g} g gula {in}. Tenaga naik mendadak, kemudian jatuh sejam kemudian.", "{in}: {tsp} sudu teh gula, iaitu {p}% had harian anda sekali gus."],
   fx_sugar_often: ["Gula sekerap ini memberi makan bakteria mulut yang merosakkan gigi.", "Snek tinggi gula secara kerap dikaitkan dengan kenaikan berat badan dan diabetes jenis 2.", "Makan manis setiap hari melatih lidah untuk mahukan lebih banyak gula."],
