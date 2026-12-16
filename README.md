@@ -65,17 +65,24 @@ Every push to `main` goes live on its own. Open the link → **Me** shows the QR
 - Same environment variables. Add a persistent disk at `storage/`, or the Upstash variables above.
 
 ## Owner controls (inside the app → Me)
-- **Owner PIN → Pause for everyone / Turn on**
-- **Boycott list → Copy current list → refresh it with DeepSeek (BOYCOTT-REFRESH-PROMPT.md) → paste → Update list**
-- After 60 days, an orange reminder tells you to refresh the list.
+- **Me → Owner login** (small link at the bottom) → type your PIN. The server checks it and logs this phone in as the owner for 12 hours. Nobody else ever sees the owner controls.
+- **Pause for everyone / Turn on.** While paused, testers see "Paused for now". Tapping "I'm the owner" only opens a PIN box: nothing unlocks without the right PIN, and every public API is closed on the server too. You can still use the app while it's paused.
+- **Boycott list → Copy current list → refresh it with DeepSeek (BOYCOTT-REFRESH-PROMPT.md) → paste → Update list.** After 60 days, an orange reminder tells you to refresh it.
+- 8 wrong PINs from one phone in an hour locks that phone out for the hour (40 in total locks everyone out for the hour).
+- Optional extra setting: `OWNER_SECRET` (any long random text) makes owner logins even harder to forge. Changing your PIN logs out every owner phone.
 
 ## Rules (for anyone changing the code)
 - The AI never sets the health score. `score()` in static/index.html does, using fixed rules.
 - If fewer than 3 of sugar/fat/sat fat/salt are known, show "Not enough info". Never 100% by default.
 - Halal is never certified by the app. Every boycott entry needs real https sources.
 - The DeepSeek key stays in `.env` on the server. Never put it in static/.
+- Not food (Dettol, bleach, soap, insect spray, batteries, medicine…) always shows the red danger card with 0%, the emergency number (Oman 9999, Malaysia 999) and what to do. The word list is `SC_DANGER` in static/data.js; the AI also flags non-food.
+- Effects use the product's own numbers and are worded differently for different products (variants in static/i18n.js).
 
-## Features (Phases 0 to 2)
+## Features
+- Danger alerts for anything that isn't food, including non-food barcodes (looked up in Open Beauty Facts and Open Products Facts)
+- Knows far more products: Snack Check database → Open Food Facts (millions of products, Oman/Malaysia first) → AI (knows Gulf brands) → reading the label
+- Boycott: brand-to-company links (e.g. Arwa → Coca-Cola, Sting/7Up/Aquafina → PepsiCo, Rani/Barbican → Aujan, half owned by Coca-Cola), "Gulf brand" for local brands, "Not listed" with the lists we checked, and "Brand unclear" only when the brand truly can't be read
 - Owner stats and "Wrong result?" reports (Me → Owner PIN → Show stats)
 - Product database: every checked product is saved; repeat scans are instant and free. Fix any product from a report or "Edit a product"; your version shows as "Checked by Snack Check ✓"
 - Halal certificates: add "certified by" + certificate link in the product editor; the app then shows "Certified"

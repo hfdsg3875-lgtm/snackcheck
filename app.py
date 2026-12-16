@@ -14,6 +14,7 @@ Settings go in a .env file next to this one (see .env.example):
   DAILY_CAP          max AI checks per day for everyone (default 150)
   MODEL              optional, default deepseek-flash
 """
+import hashlib
 import hmac
 import json
 import os
@@ -167,7 +168,12 @@ def client_ip():
     return fwd.split(",")[0].strip() if fwd else (request.remote_addr or "x")
 
 
-def too_fast(limit=10, kind="ai"):
+def too_fast(limit=None, kind="ai"):
+    if limit is None:
+        try:
+            limit = max(1, int(os.environ.get("RATE_PER_MIN", "10")))
+        except ValueError:
+            limit = 10
     ip, now = kind + ":" + client_ip(), time.time()
     with lock:
         arr = [t for t in hits.get(ip, []) if now - t < 60] + [now]
@@ -192,7 +198,7 @@ def ai():
     if not same_origin():
         return j({"error": "Forbidden"}, 403)
     s = load_state()
-    if not is_open(s):
+    if not is_open(s) and not is_owner():
         return j({"paused": True, "error": "Paused"}, 403)
     key = os.environ.get("DEEPSEEK_API_KEY")
     if not key:
@@ -281,17 +287,89 @@ def check_pin(pin):
     if len(real) < 6 or real == "choose-your-own-6-digit-pin" or (ON_VERCEL and real == "482913"):
         return "Owner PIN is the example one or too short. Set your own 6+ digit ADMIN_PIN"
     hour = "f:" + datetime.now(timezone.utc).strftime("%Y-%m-%dT%H")
+    ipk = hour + "|" + client_ip()[:64]
     with lock:
         s = load_state()
-        fails = s.get("fails", {})
-        if fails.get(hour, 0) >= 8:
+        fails = {k: v for k, v in (s.get("fails") or {}).items() if isinstance(k, str) and k.startswith(hour)}
+        # 8 wrong PINs per phone/network per hour, 40 in total per hour
+        if fails.get(ipk, 0) >= 8 or sum(fails.values()) >= 40:
             return "Too many wrong PINs. Try again in an hour."
-
         if not hmac.compare_digest(str(pin or "").encode(), real.encode()):
-            s["fails"] = {hour: fails.get(hour, 0) + 1}
+            fails[ipk] = fails.get(ipk, 0) + 1
+            s["fails"] = fails
             save_state(s)
             return "Wrong PIN"
     return ""
+
+
+# ---------- owner login: a signed token that expires, so the PIN isn't sent every time ----------
+TOKEN_HOURS = 12
+
+
+def _token_key():
+    # mixes in server-only secrets, so a leaked token can't be used to guess the PIN offline
+    parts = [os.environ.get("ADMIN_PIN") or "", os.environ.get("DEEPSEEK_API_KEY") or "", os.environ.get("OWNER_SECRET") or ""]
+    return hashlib.sha256(("snackcheck-owner|" + "|".join(parts)).encode()).digest()
+
+
+def make_token():
+    exp = str(int(time.time()) + TOKEN_HOURS * 3600)
+    return exp + "." + hmac.new(_token_key(), exp.encode(), hashlib.sha256).hexdigest()
+
+
+def token_ok(tok):
+    if not os.environ.get("ADMIN_PIN") or not isinstance(tok, str) or len(tok) > 120 or "." not in tok:
+        return False
+    exp, sig = tok.split(".", 1)
+    if not exp.isdigit() or int(exp) < time.time() or int(exp) > time.time() + TOKEN_HOURS * 3600 + 60:
+        return False
+    good = hmac.new(_token_key(), exp.encode(), hashlib.sha256).hexdigest()
+    return hmac.compare_digest(sig.encode(), good.encode())
+
+
+def is_owner():
+    return token_ok(request.headers.get("X-Owner-Token", ""))
+
+
+def owner_auth(b):
+    """Owner actions need a valid login token, or the PIN itself."""
+    if is_owner():
+        return ""
+    if not b.get("pin"):
+        return "Owner login expired. Log in again."
+    return check_pin(b.get("pin"))
+
+
+def auth_fail(bad):
+    code = 401 if bad in ("Wrong PIN", "Owner login expired. Log in again.") else 429 if bad.startswith("Too many") else 503
+    return j({"error": bad}, code)
+
+
+@app.post("/api/admin/login")
+def admin_login():
+    if not same_origin():
+        return j({"error": "Forbidden"}, 403)
+    b = request.get_json(silent=True) or {}
+    bad = check_pin(b.get("pin"))
+    if bad:
+        return auth_fail(bad)
+    return j({"token": make_token(), "hours": TOKEN_HOURS, "open": is_open(load_state())})
+
+
+@app.get("/api/admin/check")
+def admin_check():
+    return j({"owner": is_owner()})
+
+
+# While paused, every public API is closed. Only status, the owner's own endpoints, and a valid owner token get through.
+@app.before_request
+def pause_gate():
+    p = request.path
+    if not p.startswith("/api/") or p.startswith("/api/admin") or p == "/api/status":
+        return None
+    if is_owner() or is_open(load_state()):
+        return None
+    return j({"paused": True, "error": "Paused"}, 403)
 
 
 @app.post("/api/admin")
@@ -299,9 +377,9 @@ def admin():
     if not same_origin():
         return j({"error": "Forbidden"}, 403)
     b = request.get_json(silent=True) or {}
-    bad = check_pin(b.get("pin"))
+    bad = owner_auth(b)
     if bad:
-        return j({"error": bad}, 401 if bad == "Wrong PIN" else 429)
+        return auth_fail(bad)
     with lock:
         s = load_state()
         s["open"] = "yes" if b.get("open") else "no"
@@ -362,9 +440,9 @@ def admin_list():
     if (request.content_length or 0) > 300_000:
         return j({"error": "List too large"}, 413)
     b = request.get_json(silent=True) or {}
-    bad = check_pin(b.get("pin"))
+    bad = owner_auth(b)
     if bad:
-        return j({"error": bad}, 401 if bad == "Wrong PIN" else 429)
+        return auth_fail(bad)
     if b.get("reset"):
         with lock:
             s = load_state()
@@ -464,9 +542,9 @@ def admin_stats():
     if not same_origin():
         return j({"error": "Forbidden"}, 403)
     b = request.get_json(silent=True) or {}
-    bad = check_pin(b.get("pin"))
+    bad = owner_auth(b)
     if bad:
-        return j({"error": bad}, 401 if bad == "Wrong PIN" else 429)
+        return auth_fail(bad)
     with lock:
         s = load_state()
         if b.get("resolve"):
@@ -579,7 +657,7 @@ def product_get():
     db = load_products()
     k = resolve(db, a.get("barcode", ""), a.get("q", ""), a.get("key", ""))
     if not k:
-        return j({"error": "Not found"}, 404)
+        return j({"product": None})   # not in our database yet (normal, not an error)
     return j({"key": k, "product": db["items"][k]})
 
 
@@ -629,9 +707,9 @@ def admin_product():
     if not same_origin():
         return j({"error": "Forbidden"}, 403)
     b = request.get_json(silent=True) or {}
-    bad = check_pin(b.get("pin"))
+    bad = owner_auth(b)
     if bad:
-        return j({"error": bad}, 401 if bad == "Wrong PIN" else 429)
+        return auth_fail(bad)
     p = b.get("product") if isinstance(b.get("product"), dict) else {}
     p["origin"] = "owner"
     rec = clean_product(p)
@@ -695,6 +773,11 @@ def static_files(p):
     r = send_from_directory(STATIC, p)
     if p.endswith(".webmanifest"):
         r.mimetype = "application/manifest+json"
+    elif p.endswith(".woff2"):
+        r.mimetype = "font/woff2"
+        r.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    elif p.endswith(".svg"):
+        r.mimetype = "image/svg+xml"
     return r
 
 
