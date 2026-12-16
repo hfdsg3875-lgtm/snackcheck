@@ -10,7 +10,7 @@ en: {
   perServing: "Per serving ({n} {u})", perPack: "Per pack ({n} {u})", wServing: "serving", wPack: "pack",
   btn100: "Per 100 {u}", btnPortion: "Per {w}", dailyPct: "{p}% daily",
   dailyNote: "Daily % uses: sugar {s} g (your limit), sat. fat 20 g, fat 70 g, salt 5 g, energy 2000 kcal (adult guides). Colours follow the per-100 g standard.",
-  colourNote: "Showing per 100 {u}: the standard that sets the colours.", noPortion: "Pack size not found, so this shows per 100 {u}. Snap the front or back with the weight visible.",
+  colourNote: "Showing per 100 {u}: the standard that sets the colours.", noPortion: "Pack size not found, so this shows per 100 {u}. Snap the part of the pack that shows the weight.",
   tipBack: "Tip: snap the back of the pack (the nutrition table) for the most accurate result.",
   tagline: "Healthy? Halal? On a boycott list? One scan.",
   tabCheck: "Check", tabWeek: "My week", tabMe: "Me",
