@@ -572,7 +572,7 @@ def admin_stats():
 
 # ---------- Snack Check product database ----------
 RANK = {"knowledge": 1, "label": 3, "database": 3, "owner": 4}
-LANGS = ("en", "ar", "ms")
+LANGS = ("en", "ar", "ms")   # replaced by every offered language further down
 plock = threading.Lock()
 
 
@@ -742,6 +742,125 @@ def upc_lookup():
                 cache.pop(k, None)
         store_set("upc", cache)
     return j({"name": name, "brand": brand})
+
+
+# ---------- every other language: translated once by the AI, cached for everyone ----------
+def _load_lang_codes():
+    try:
+        with open(os.path.join(STATIC, "langs.js"), encoding="utf-8") as f:
+            return tuple(re.findall(r"\['([a-z]{2,3}(?:-[A-Z]{2})?)',", f.read()))
+    except OSError:
+        return ("en", "ar", "ms")
+
+
+def _load_lang_source():
+    try:
+        with open(os.path.join(STATIC, "lang-source.json"), encoding="utf-8") as f:
+            src = json.load(f)
+    except (OSError, ValueError):
+        return []
+    parts, cur, size = [], [], 0
+    for k, v in src.items():   # split into parts of about 2,500 characters, in file order
+        if cur and size + len(v) > 2500:
+            parts.append(cur)
+            cur, size = [], 0
+        cur.append((k, v))
+        size += len(v)
+    if cur:
+        parts.append(cur)
+    return parts
+
+
+LANG_CODES = _load_lang_codes()
+HAND_LANGS = ("en", "ar", "ms")
+LANGS = LANG_CODES   # saved product texts can be in any offered language
+LANG_PARTS = _load_lang_source()
+LANG_NAMES = {}
+try:
+    with open(os.path.join(STATIC, "langs.js"), encoding="utf-8") as _f:
+        for _c, _n in re.findall(r"\['([a-z]{2,3}(?:-[A-Z]{2})?)', '([^']+)'", _f.read()):
+            LANG_NAMES[_c] = _n
+except OSError:
+    pass
+LANG_GEN_PER_DAY = int(os.environ.get("LANG_GEN_PER_DAY", "120"))
+PH = re.compile(r"\{\w+\}")
+TAG = re.compile(r"<[^>]*>")
+
+
+def _good_translation(src, tr):
+    if not isinstance(tr, str) or not tr.strip() or len(tr) > len(src) * 4 + 60:
+        return False
+    if sorted(PH.findall(src)) != sorted(PH.findall(tr)):
+        return False
+    if sorted(TAG.findall(src)) != sorted(TAG.findall(tr)) or tr.count("<") != src.count("<") or tr.count(">") != src.count(">"):
+        return False
+    return True
+
+
+def _translate_part(code, part):
+    key = os.environ.get("DEEPSEEK_API_KEY")
+    if not key:
+        return None, "AI key not set up"
+    src = dict(part)
+    prompt = (f"Translate the values of this JSON object from English into {LANG_NAMES.get(code, code)} ({code}). "
+              "It is the interface of Snack Check, a phone app that checks snacks and drinks for health, halal and boycott, used by kids, teens and parents. "
+              "Rules: keep every key exactly as it is; keep {placeholders} like {n} or {age} exactly, untranslated; keep HTML tags exactly; "
+              "keep emoji, numbers, units (g, ml, mg, kcal, %), E-numbers, brand and product names, and the names Snack Check, BDS, EFSA, WHO, IARC, JECFA, FDA, PKU, Open Food Facts as they are; "
+              "use simple, friendly words a 12-year-old understands; keep the meaning exact, especially health and safety warnings; keep it about as short as the English. "
+              "Return ONLY the JSON object.\n\n" + json.dumps(src, ensure_ascii=False))
+    body = {"model": os.environ.get("MODEL", "deepseek-flash"), "max_tokens": 8000, "stream": False,
+            "thinking": {"type": "disabled"}, "response_format": {"type": "json_object"},
+            "messages": [{"role": "user", "content": prompt}]}
+    try:
+        r = requests.post(DEEPSEEK_URL, timeout=120, json=body,
+                          headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"})
+        txt = (r.json()["choices"][0]["message"]["content"] or "").strip()
+        txt = re.sub(r"^```(?:json)?|```$", "", txt).strip()
+        out = json.loads(txt)
+    except (requests.RequestException, ValueError, KeyError, IndexError, TypeError):
+        return None, "AI error"
+    if not isinstance(out, dict):
+        return None, "AI error"
+    good = {k: out[k].strip() for k, v in src.items() if _good_translation(v, out.get(k))}
+    if len(good) < len(src) * 0.6:   # mostly failed: don't cache, let the next visit try again
+        return None, "AI error"
+    return good, ""
+
+
+@app.get("/api/lang")
+def lang_pack():
+    code = str(request.args.get("code") or "")
+    try:
+        n = int(request.args.get("part", "0"))
+    except ValueError:
+        return j({"error": "Bad part"}, 400)
+    if code not in LANG_CODES or code in HAND_LANGS:
+        return j({"error": "Unknown language"}, 400)
+    if not LANG_PARTS or not 0 <= n < len(LANG_PARTS):
+        return j({"error": "Bad part"}, 400)
+    part = LANG_PARTS[n]
+    h = hashlib.sha256(json.dumps(part, ensure_ascii=False).encode()).hexdigest()[:12]
+    name = f"lang-{code}-{n}-{h}"
+    hit = store_get(name, None)
+    if isinstance(hit, dict):
+        return j({"parts": len(LANG_PARTS), "t": hit})
+    if too_fast(40, "lang"):
+        return j({"error": "Too fast"}, 429)
+    with lock:
+        s = load_state()
+        g = s.get("langgen", {})
+        if g.get("day") != today():
+            g = {"day": today(), "n": 0}
+        if g["n"] >= LANG_GEN_PER_DAY:
+            return j({"error": "Translation limit for today reached"}, 429)
+        g["n"] += 1
+        s["langgen"] = g
+        save_state(s)
+    good, err = _translate_part(code, part)
+    if good is None:
+        return j({"error": err}, 502)
+    store_set(name, good)
+    return j({"parts": len(LANG_PARTS), "t": good})
 
 
 @app.post("/api/admin/product")

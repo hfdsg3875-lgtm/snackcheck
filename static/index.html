@@ -210,6 +210,7 @@ details.manual[open] summary::after{content:"−"}
 .cond .chips{margin-top:0}
 .clist{margin-top:8px}.clist h4{font-size:13px;color:var(--mute);margin:14px 0 2px;text-transform:uppercase;letter-spacing:.05em}
 [lang=ar] .clist h4{text-transform:none;letter-spacing:0}
+.langbtn{width:100%;justify-content:space-between;text-align:start;margin-top:6px}.langrow{display:flex;flex-direction:column;align-items:flex-start;width:100%;text-align:start;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 4px;color:var(--ink);font:inherit;cursor:pointer}.langrow span{font-size:13px;color:var(--mute)}.langrow.on b{color:var(--g)}
 .csearch{width:100%;min-height:48px;border:1px solid var(--line);border-radius:14px;padding:0 14px;background:var(--bg);color:var(--ink);margin-top:10px}
 .fy{border-radius:18px;padding:12px 14px;background:var(--bg);border:1px solid var(--line)}
 .fy li{list-style:none;display:grid;grid-template-columns:12px minmax(0,1fr);gap:10px;align-items:start;margin:6px 0;font-size:15px}
@@ -305,7 +306,7 @@ details.manual[open] summary::after{content:"−"}
   <div class="sec">
     <h3 data-i18n="personalT"></h3>
     <form class="grid" id="meForm" style="padding:0">
-      <label><span data-i18n="lang"></span><select name="lang"><option value="en">English</option><option value="ar">العربية</option><option value="ms">Bahasa Melayu</option></select></label>
+      <label><span data-i18n="lang"></span><input type="hidden" name="lang"><button class="btn ghost langbtn" id="langOpen" type="button"></button><small class="mini" id="langAuto" hidden data-i18n="langAuto"></small></label>
       <label><span data-i18n="country"></span><select name="country"><option value="om" data-i18n="oman"></option><option value="my" data-i18n="malaysia"></option></select></label>
       <label><span data-i18n="age"></span><select name="age"><option value="kid" data-i18n="kid"></option><option value="teen" data-i18n="teen"></option><option value="adult" data-i18n="adult"></option></select></label>
       <label><span data-i18n="sex"></span><select name="sex"><option value="" data-i18n="sexNo"></option><option value="female" data-i18n="female"></option><option value="male" data-i18n="male"></option></select></label>
@@ -387,6 +388,7 @@ details.manual[open] summary::after{content:"−"}
 
 <script src="data.js"></script>
 <script src="i18n.js"></script>
+<script src="langs.js"></script>
 <script src="lib/qrcode.js"></script>
 <script src="lib/html5-qrcode.min.js"></script>
 <script>
@@ -402,8 +404,9 @@ let ownerTok=(()=>{try{const v=localStorage.getItem('sc_owner')||'';const exp=+v
 const ownerHdr=()=>ownerTok?{'X-Owner-Token':ownerTok}:{};
 const post=(url,body)=>fetch(url,{method:'POST',headers:Object.assign({'content-type':'application/json'},ownerHdr()),body:JSON.stringify(body)});
 
-const navLang=(navigator.language||'en').slice(0,2);
-let profile=Object.assign({lang:['ar','ms'].includes(navLang)?navLang:'en',country:'om',age:'teen',sex:'',gsugar:true,gsalt:false,gcaf:true,halal:true,boycott:true,bmin:'1'},store.get('sc_profile',{}));
+const LANGS=window.SC_LANGS||[['en','English','English']];const LANG=c=>LANGS.find(x=>x[0]===c);
+const navLang=(()=>{const n=navigator.language||'en';return LANG(n)?n:LANG(n.slice(0,2))?n.slice(0,2):/^zh/i.test(n)?'zh-CN':/^pt/i.test(n)?'pt-BR':/^(tl|fil)/i.test(n)?'fil':'en'})();
+let profile=Object.assign({lang:navLang,country:'om',age:'teen',sex:'',gsugar:true,gsalt:false,gcaf:true,halal:true,boycott:true,bmin:'1'},store.get('sc_profile',{}));
 let custom=store.get('sc_custom',null);if(custom===null){custom=!!store.get('sc_profile',null);store.set('sc_custom',custom)}   // did they ever set up the app themselves?
 if(!profile.bminV2){profile.bmin='1';profile.bminV2=true;store.set('sc_profile',profile)}   // v4: count every list by default (each result still says which kind of list)
 if(!Array.isArray(profile.conds))profile.conds=['gsugar','gsalt','gcaf'].filter(k=>profile[k]);
@@ -413,7 +416,38 @@ let pendingCode='',imgOrig=null,show100=false,aiOn=true,aiAvail=true,appOpen=tru
 const DEV=(()=>{let d=store.get('sc_dev','');if(!/^[a-f0-9]{16,32}$/.test(d)){try{d=[...crypto.getRandomValues(new Uint8Array(12))].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){d=(Date.now().toString(16)+Math.random().toString(16).slice(2)).replace(/[^a-f0-9]/g,'').slice(0,24).padEnd(16,'0')}store.set('sc_dev',d)}return d})();
 
 /* ===== language ===== */
-const LANGNAME={en:'English',ar:'Arabic',ms:'Malay'};
+const LANGNAME=new Proxy({},{get:(_,c)=>(LANG(c)||[,'English'])[1]});
+const HAND=['en','ar','ms'];
+if(!LANG(profile.lang))profile.lang='en';
+function cachedLang(code){const src=window.SC_LANGPACK.source();const v=hashStr(JSON.stringify(src));const c=store.get('sc_lang_'+code,null);return c&&c.v===v?c:null}
+/* load a language the AI translated (once per language on the server, then cached here) */
+async function ensureLang(code,onStep){
+  if(window.SC_I18N[code])return true;
+  const c=cachedLang(code);if(c){window.SC_LANGPACK.apply(code,c.t);return true}
+  const map={};let parts=1,done=0,bad=false;
+  const get=async n=>{for(let a=0;a<2;a++){const r=await getJ('/api/lang?code='+encodeURIComponent(code)+'&part='+n,150000);if(r&&r.t){parts=r.parts;Object.assign(map,r.t);onStep&&onStep(++done,parts);return true}}return false};
+  if(!await get(0))return false;
+  const rest=[...Array(Math.max(0,parts-1)).keys()].map(i=>i+1);
+  while(rest.length&&!bad){const batch=rest.splice(0,3);const ok=await Promise.all(batch.map(get));if(ok.includes(false))bad=true}
+  if(bad)return false;
+  store.set('sc_lang_'+code,{v:hashStr(JSON.stringify(window.SC_LANGPACK.source())),t:map});
+  window.SC_LANGPACK.apply(code,map);return true;
+}
+const isRtl=c=>!!(LANG(c)||[])[3];
+const langLabel=c=>{const l=LANG(c)||LANG('en');return l[2]+(l[2]!==l[1]?` · ${l[1]}`:'')};
+function langSheet(){openSheet(`<h2 id="sheetTitle">${t('langT')}</h2><input class="csearch" id="langQ" type="search" placeholder="${esc(tPlain('langSearch'))}" autocomplete="off" dir="auto"><div class="clist" id="langList"></div>`);langList('');setTimeout(()=>{try{$('#langQ').focus()}catch(e){}},50)}
+function langList(q){q=String(q||'').trim().toLowerCase();
+  const rank=l=>{const v=l.slice(0,3).map(x=>String(x).toLowerCase());return v[0]===q?0:v.some(x=>x.startsWith(q))?1:2};
+  const items=LANGS.filter(l=>!q||l.slice(0,3).some(x=>String(x).toLowerCase().includes(q))).sort((x,y)=>q?rank(x)-rank(y):0);
+  $('#langList').innerHTML=items.map(l=>`<button type="button" class="langrow${l[0]===profile.lang?' on':''}" data-lang="${esc(l[0])}"><b dir="auto">${esc(l[2])}</b><span>${esc(l[1])}${HAND.includes(l[0])?'':' · '+esc(tPlain('langAi'))}</span></button>`).join('')||`<p class="mini">${t('condNoHit')}</p>`}
+async function pickLang(code){
+  closeSheet();if(code===profile.lang)return;
+  const old=profile.lang;
+  if(!window.SC_I18N[code]){$('#langOpen').disabled=true;const LL=()=>{const d=document.createElement('div');d.innerHTML=t('langLoading',{l:(LANG(code)||[])[2]||code});return d.textContent};$('#langOpen').textContent=LL();
+    const ok=await ensureLang(code,(d,n)=>{$('#langOpen').textContent=`${LL()} ${d}/${n}`});
+    $('#langOpen').disabled=false;if(!ok){$('#langOpen').textContent=langLabel(old);say(t('langFail'),true);return}}
+  const f=$('#meForm');f.lang.value=code;f.dispatchEvent(new Event('change',{bubbles:true}));
+}
 const t=(k,v={})=>{const D=window.SC_I18N;const s=(D[profile.lang]&&D[profile.lang][k])??D.en[k]??k;return s.replace(/\{(\w+)\}/g,(_,x)=>esc(v[x]??''))};
 const tPlain=k=>{const d=document.createElement('div');d.innerHTML=t(k);return d.textContent};
 /* variants: one product always gets the same wording, different products get different wording */
@@ -423,7 +457,8 @@ const uL=u=>profile.lang==='ar'?({g:'غ',ml:'مل'}[u]||u):u;   // unit words in
 function tv(key,seed,v={}){const D=window.SC_I18N;let a=(D[profile.lang]&&D[profile.lang][key])??D.en[key];if(!Array.isArray(a))a=[a];const x=String(a[seed%a.length]);return cap1(x.replace(/\{(\w+)\}/g,(_,k)=>esc(v[k]??'')))}
 function tArr(key){const D=window.SC_I18N;const a=(D[profile.lang]&&D[profile.lang][key])??D.en[key];return Array.isArray(a)?a:[a]}
 function applyLang(){
-  const L=profile.lang;document.documentElement.lang=L;document.documentElement.dir=L==='ar'?'rtl':'ltr';
+  const L=profile.lang;document.documentElement.lang=L;document.documentElement.dir=isRtl(L)?'rtl':'ltr';
+  if($('#langOpen')){$('#langOpen').textContent=langLabel(L)+' ▾';$('#langAuto').hidden=HAND.includes(L)}
   document.querySelectorAll('[data-i18n]').forEach(el=>{el.innerHTML=t(el.dataset.i18n)});
   document.querySelectorAll('[data-i18n-ph]').forEach(el=>{el.placeholder=tPlain(el.dataset.i18nPh)});
   $('#scanMsg').textContent=tPlain('pointAt');
@@ -526,7 +561,7 @@ function forYou(pr,r){
   }
   // a choice that got a warning doesn't also get "nothing to worry about"
   const warned=new Set([...groups.values()].filter(g=>g.l>0).flatMap(g=>g.names));
-  const sep=profile.lang==='ar'?'، ':', ';
+  const sep=['ar','fa','ur','ckb','ps','sd','ug'].includes(profile.lang)?'، ':', ';
   const rows=[];
   for(const g of groups.values()){
     const names=g.key==='fy_ok'?g.names.filter(n=>!warned.has(n)):g.names;if(!names.length&&g.key==='fy_ok')continue;
@@ -1026,7 +1061,7 @@ function week(){
   $('#stats').innerHTML=`<div class="stat"><b style="color:var(--g)">${W.good}</b><span>${t('st_good')}</span></div><div class="stat"><b style="color:var(--a)">${W.back}</b><span>${t('st_back')}</span></div><div class="stat"><b style="color:var(--r)">${W.bad}</b><span>${t('st_bad')}</span></div><div class="stat"><b>${W.streak}</b><span>${t('st_streak')}</span></div>`;
   $('#goal').innerHTML=`<b>${t('goalT')}</b><div class="mini">${W.good>=5?t('goalDone'):t('goalD',{n:W.good})}</div><div class="bar"><i style="width:${Math.min(100,W.good/5*100)}%;background:var(--g)"></i></div>`;
   $('#badges').innerHTML=W.badges.map(([k,on])=>`<div class="badge${on?'':' off'}"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="${on?'var(--g)':'var(--card)'}"/><path d="${BADGE_ICON[k]}" fill="none" stroke="${on?'#fff':'var(--gr)'}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><b>${t('b_'+k)}</b><span class="mini">${t('b_'+k+'D')}</span></div>`).join('');
-  $('#hist').innerHTML=hist.length?hist.slice(0,50).map(h=>`<li><i style="background:${COL[h.band]}"></i><div>${esc(h.name)}<small>${new Date(h.t).toLocaleDateString(profile.lang==='ar'?'ar-OM':profile.lang==='ms'?'ms-MY':undefined,{weekday:'short',day:'numeric',month:'short'})} · ${t(h.bought?'histBought':h.bought===false?'histBack':'histChecked')}</small></div><b dir="ltr">${h.s}%</b></li>`).join(''):`<li style="display:block;padding:30px 0;text-align:center;color:var(--mute)">${t('histEmpty')}</li>`;
+  $('#hist').innerHTML=hist.length?hist.slice(0,50).map(h=>`<li><i style="background:${COL[h.band]}"></i><div>${esc(h.name)}<small>${new Date(h.t).toLocaleDateString((()=>{const L=profile.lang==='ar'?'ar-OM':profile.lang==='ms'?'ms-MY':profile.lang;try{new Intl.DateTimeFormat(L);return L}catch(e){return undefined}})(),{weekday:'short',day:'numeric',month:'short'})} · ${t(h.bought?'histBought':h.bought===false?'histBack':'histChecked')}</small></div><b dir="ltr">${h.s}%</b></li>`).join(''):`<li style="display:block;padding:30px 0;text-align:center;color:var(--mute)">${t('histEmpty')}</li>`;
 }
 async function shareWeek(){
   const W=weekData();const got=W.badges.filter(b=>b[1]).map(b=>tPlain('b_'+b[0]));
@@ -1199,9 +1234,10 @@ $('#result').addEventListener('click',async e=>{
   hist.unshift({t:Date.now(),name:last.pr.name,s:last.r.s,band:last.r.band,bought:b.dataset.pick==='1'});hist=hist.slice(0,400);store.set('sc_history',hist);
   b.parentElement.innerHTML=`<p style="margin:0;font-weight:500">${b.dataset.pick==='1'?(last.r.band===0?t('logNice'):t('logSwap')):t('logBack')}</p>`;
 });
-$('#sheetBody').addEventListener('click',e=>{if(e.target.closest('#liveBtn'))liveCheck();if(e.target.closest('#flagSend'))sendFlag();if(e.target.closest('#condDone'))closeSheet()});
+$('#sheetBody').addEventListener('click',e=>{const lr=e.target.closest('[data-lang]');if(lr){pickLang(lr.dataset.lang);return}if(e.target.closest('#liveBtn'))liveCheck();if(e.target.closest('#flagSend'))sendFlag();if(e.target.closest('#condDone'))closeSheet()});
 $('#sheetBody').addEventListener('change',e=>{const c=e.target.closest('[data-cond]');if(c)setCond(c.dataset.cond,c.checked)});
-$('#sheetBody').addEventListener('input',e=>{if(e.target.id==='condQ')condList(e.target.value)});
+$('#sheetBody').addEventListener('input',e=>{if(e.target.id==='condQ')condList(e.target.value);if(e.target.id==='langQ')langList(e.target.value)});
+$('#langOpen').addEventListener('click',langSheet);
 $('#condOpen').addEventListener('click',condSheet);
 $('#sheetBody').addEventListener('submit',async e=>{if(e.target.id==='edForm'){e.preventDefault();saveEditor(e.target)}
   if(e.target.id==='ownerForm'){e.preventDefault();const i=$('#ownerPinIn');const ok=await ownerLogin(i.value.trim(),$('#ownerMsg'));i.value='';if(ok){closeSheet();$('#ownerBox').scrollIntoView({behavior:'smooth',block:'start'})}}});
@@ -1222,7 +1258,9 @@ $('#statsBtn').addEventListener('click',()=>loadStats());
 $('#statsOut').addEventListener('click',e=>{const b=e.target.closest('[data-resolve]');if(b){loadStats(b.dataset.resolve);return}const fx=e.target.closest('[data-fix]');if(fx)openEditor({key:fx.dataset.fix})});
 $('#editFind').addEventListener('click',()=>{const q=$('#editQ').value.trim();if(!q){$('#editStatus').textContent='Type a barcode or product name.';return}openEditor(/^\d{8,14}$/.test(q)?{barcode:q}:{q})});
 
+if(!window.SC_I18N[profile.lang]){const c=cachedLang(profile.lang);if(c)window.SC_LANGPACK.apply(profile.lang,c.t)}
 applyLang();loadMe();drawQR();installInfo();showOwner();fillSugg();loadStatus();
+if(!window.SC_I18N[profile.lang]){const want=profile.lang;ensureLang(want).then(ok=>{if(ok&&profile.lang===want){applyLang();loadMe();installInfo();if(last)render(last.pr)}})}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadStatus()});
 setInterval(()=>{if(!document.hidden)loadStatus()},60000);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});

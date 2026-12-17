@@ -92,3 +92,7 @@ Every push to `main` goes live on its own. Open the link → **Me** shows the QR
 - English, Arabic (right-to-left) and Malay: Me → Language. Owner controls stay in English
 - Where to buy (Oman): swap suggestions get Talabat and Lulu buttons (copies the swap name, opens the shop)
 - My week: weekly goal, 6 badges, "Share my week" summary for parents
+
+## Languages
+English, Arabic and Malay are written by hand in `static/i18n.js`. The other 98 languages in `static/langs.js` are translated by the AI the first time someone picks one, then cached in Redis for everyone (and on each phone).
+After changing any English text in `i18n.js` or `data.js`, run `node scripts/lang-source.js` and commit `static/lang-source.json`, so translations refresh. `LANG_GEN_PER_DAY` (default 120) caps how many translation parts the AI may make per day.
